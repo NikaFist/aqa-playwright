@@ -16,5 +16,5 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY server/openapi.yaml ./server/openapi.yaml
-EXPOSE 3000
+EXPOSE 3000 3001
 CMD ["node", "dist/server/index.js"]

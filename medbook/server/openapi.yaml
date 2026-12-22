@@ -17,6 +17,13 @@ tags:
   - name: admin
   - name: assistant
   - name: test
+  - name: studies
+    description: Исследования ЭКГ (кардио-отделение)
+  - name: patients
+  - name: clinic
+    description: Уведомления, аппараты, журнал действий, дашборд
+  - name: integrations
+    description: Оплата, вебхуки, фичи, очередь задач (тема 24). Почта — /mail/api, SMS — /ext/sms/api, PayDemo — порт 3001
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -36,7 +43,8 @@ components:
         email: { type: string, example: anna@medbook.test }
         name: { type: string, example: Анна Петрова }
         phone: { type: string, nullable: true, example: "+375291112233" }
-        role: { type: string, enum: [patient, doctor, admin] }
+        role: { type: string, enum: [patient, nurse, doctor, head, admin] }
+        ecgStaff: { type: boolean, description: Доступен ли модуль ЭКГ }
         blocked: { type: boolean }
         avatar: { type: string, nullable: true }
         createdAt: { type: string }
@@ -66,7 +74,61 @@ components:
         patient:
           type: object
           properties: { id: { type: integer }, name: { type: string } }
+    StudyListItem:
+      type: object
+      properties:
+        id: { type: integer, example: 3 }
+        number: { type: string, example: ECG-2026-00003 }
+        priority: { type: string, enum: [cito, urgent, routine] }
+        status: { type: string, enum: [new, in_progress, review, signed, cancelled] }
+        patient: { type: object, properties: { id: { type: integer }, name: { type: string }, mrn: { type: string, example: MK-000002 } } }
+        assignee: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        createdAt: { type: string, example: "2026-12-22T09:10:00" }
+        dueAt: { type: string, example: "2026-12-22T10:10:00" }
+        overdue: { type: boolean }
+        aiStatus: { type: string, enum: [pending, ready, failed] }
+    Conclusion:
+      type: object
+      properties:
+        version: { type: integer, description: Растёт при каждом сохранении }
+        rhythm: { type: string, nullable: true, enum: [sinus, af, flutter, tachy, brady, other] }
+        hr: { type: integer, nullable: true, description: ЧСС 20–300 }
+        pr: { type: integer, nullable: true, description: мс, 60–400 }
+        qrs: { type: integer, nullable: true, description: мс, 40–200 }
+        qt: { type: integer, nullable: true, description: мс, 200–700 }
+        findings: { type: array, items: { type: string, enum: [NONE, PVC, PAC, AVB1, RBBB, ISCH] } }
+        text: { type: string }
+        reviewComment: { type: string, nullable: true }
+    Study:
+      allOf:
+        - $ref: "#/components/schemas/StudyListItem"
+        - type: object
+          properties:
+            ai: { type: object, properties: { status: { type: string }, hr: { type: integer, nullable: true } } }
+            findings:
+              type: array
+              items: { type: object, properties: { id: { type: integer }, code: { type: string }, label: { type: string }, confidence: { type: number }, startMs: { type: integer, nullable: true }, endMs: { type: integer, nullable: true }, decision: { type: string, nullable: true, enum: [accepted, rejected] } } }
+            markers:
+              type: array
+              items: { type: object, properties: { id: { type: integer }, type: { type: string }, timeMs: { type: integer } } }
+            conclusion: { $ref: "#/components/schemas/Conclusion" }
+            can:
+              type: object
+              description: Что текущему пользователю можно сделать с исследованием
+              properties: { take: { type: boolean }, edit: { type: boolean }, submit: { type: boolean }, sign: { type: boolean }, return: { type: boolean }, amend: { type: boolean }, assign: { type: boolean }, cancel: { type: boolean }, report: { type: boolean } }
+    Patient:
+      type: object
+      properties:
+        id: { type: integer }
+        mrn: { type: string, example: MK-000001 }
+        fullName: { type: string, example: Анна Петрова }
+        birthDate: { type: string, nullable: true, example: "1988-03-14" }
+        age: { type: integer, nullable: true }
+        sex: { type: string, nullable: true, enum: [M, F] }
+        phone: { type: string, nullable: true }
+        hasAccount: { type: boolean }
   responses:
+    Conflict: { description: Конфликт состояния (уже взято, уже изменено, не тот статус), content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     BadRequest: { description: Ошибка в данных, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     Unauthorized: { description: Не вошла или токен истёк, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
     Forbidden: { description: Нет прав, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -120,7 +182,7 @@ paths:
                 password: { type: string, example: Anna12345! }
       responses:
         "200":
-          description: OK
+          description: "OK. Если у пользователя включена 2FA (secure@medbook.test) — токена нет, вместо него { twoFactorRequired: true, ticket }: дальше POST /api/auth/2fa"
           content:
             application/json:
               schema:
@@ -128,10 +190,47 @@ paths:
                 properties:
                   token: { type: string }
                   user: { $ref: "#/components/schemas/User" }
+                  twoFactorRequired: { type: boolean }
+                  ticket: { type: string, description: "Билет на 5 минут для второго шага. Это не пропуск: с ним /api/auth/me даст 401" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { description: Пользователь заблокирован }
         "429": { description: "5 неудачных попыток — вход закрыт на 60 секунд" }
+  /api/auth/2fa:
+    post:
+      tags: [auth]
+      summary: Второй шаг входа — 6-значный код из приложения-аутентификатора (TOTP)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket, code]
+              properties:
+                ticket: { type: string, description: Билет из ответа /api/auth/login }
+                code: { type: string, example: "123456" }
+      responses:
+        "200": { description: "{ token, user } и cookie token" }
+        "401": { description: "Неверный код или билет истёк" }
+        "429": { description: "5 неверных кодов — пауза 60 секунд" }
+  /api/auth/oauth/start:
+    get:
+      tags: [auth]
+      summary: "Вход через MedID (OAuth): редирект на страницу провайдера /oauth/authorize. Открывать в браузере, не fetch"
+      security: []
+      parameters:
+        - { name: next, in: query, schema: { type: string, example: /appointments }, description: Куда вернуться после входа }
+      responses:
+        "302": { description: "Редирект на /oauth/authorize, в cookie — oauth_state" }
+  /api/auth/oauth/callback:
+    get:
+      tags: [auth]
+      summary: "Сюда провайдер возвращает браузер: ?code&state или ?error=access_denied&state"
+      security: []
+      responses:
+        "302": { description: "Успех → next и cookie token. Иначе /login?oauth=cancelled | state | error | blocked" }
   /api/auth/logout:
     post:
       tags: [auth]
@@ -328,7 +427,7 @@ paths:
             schema:
               type: object
               properties:
-                role: { type: string, enum: [patient, doctor, admin] }
+                role: { type: string, enum: [patient, nurse, doctor, head, admin] }
                 blocked: { type: boolean }
       responses:
         "200": { description: OK }
@@ -356,3 +455,355 @@ paths:
       security: []
       responses:
         "204": { description: OK }
+  /api/test/login-as:
+    post:
+      tags: [test]
+      summary: Тестовый вход без пароля, 2FA и MedID (только при включённом тестовом API)
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string, example: secure@medbook.test } } } } } }
+      responses: { "200": { description: "{ token, user } и cookie token" }, "404": { description: Нет такого пользователя } }
+  /api/auth/forgot:
+    post:
+      tags: [auth]
+      summary: «Забыли пароль?» — письмо со ссылкой в тестовую почту. Ответ одинаковый для любого email
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string, example: boris@medbook.test } } } } } }
+      responses: { "200": { description: OK }, "400": { $ref: "#/components/responses/BadRequest" } }
+  /api/auth/reset:
+    post:
+      tags: [auth]
+      summary: Новый пароль по токену из письма (токен одноразовый, 30 минут)
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { token: { type: string }, password: { type: string, example: NewPass123 } } } } } }
+      responses: { "200": { description: Пароль изменён }, "400": { description: Ссылка недействительна или слабый пароль } }
+  /api/config:
+    get:
+      tags: [integrations]
+      summary: Окружение и включённые фичи (feature flags)
+      security: []
+      responses: { "200": { description: "{ env, flags: { onlinePayments, smsNotifications }, sharedStand }" } }
+  /api/appointments/{id}/pay:
+    post:
+      tags: [integrations]
+      summary: Начать оплату приёма — MedBook создаёт сессию у PayDemo и отдаёт адрес формы для iframe
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "201": { description: "{ widgetUrl, sessionId, amount }" }
+        "404": { description: Не своя запись или онлайн-оплата выключена }
+        "409": { description: Уже оплачено или запись не предстоящая }
+        "502": { description: PayDemo недоступен }
+  /api/appointments/{id}/payment:
+    get:
+      tags: [integrations]
+      summary: Статус оплаты. ?refresh=1 — спросить PayDemo напрямую (если вебхук потерялся)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: refresh, in: query, schema: { type: string, enum: ["1"] } }]
+      responses: { "200": { description: "{ payment: { status: pending|paid|failed, amount, error } | null }" } }
+  /api/webhooks/paydemo:
+    post:
+      tags: [integrations]
+      summary: Вебхук от PayDemo. Подпись X-PayDemo-Signature = sha256=HMAC(тело, секрет). Формат — contracts/paydemo-webhook.schema.json
+      security: []
+      responses:
+        "200": { description: "Принят ({ applied }) или повтор ({ duplicate: true })" }
+        "401": { description: Неверная подпись }
+        "404": { description: Неизвестная сессия }
+  /api/admin/integrations:
+    get:
+      tags: [integrations]
+      summary: Для админа — фичи, состояние Kafka, очередь задач (?status=queued|running|done|failed)
+      responses: { "200": { description: OK }, "403": { description: Не админ } }
+  /api/test/jobs:
+    get:
+      tags: [test]
+      summary: Задачи очереди (письма, SMS). Фильтры ref=appointment:12, type=sms, status=failed
+      security: []
+      responses: { "200": { description: Список задач } }
+  /api/test/jobs/run-now:
+    post:
+      tags: [test]
+      summary: Выполнить все ожидающие задачи сейчас
+      security: []
+      responses: { "200": { description: "{ moved }" } }
+  /api/test/flags:
+    post:
+      tags: [test]
+      summary: Включить/выключить фичи
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { onlinePayments: { type: boolean }, smsNotifications: { type: boolean } } } } } }
+      responses: { "200": { description: Текущие фичи } }
+  /api/test/kafka/messages:
+    get:
+      tags: [test]
+      summary: Что MedBook отправил и получил через Kafka (в обоих режимах)
+      security: []
+      parameters: [{ name: topic, in: query, schema: { type: string, example: medbook.appointments } }]
+      responses: { "200": { description: "{ mode, messages: [{ topic, key, value, direction, at }] }" } }
+  /api/test/kafka/publish:
+    post:
+      tags: [test]
+      summary: Положить сообщение во входящий топик lab.results
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { topic: { type: string, example: lab.results }, key: { type: string }, value: { type: object } } } } } }
+      responses: { "202": { description: Принято в обработку (асинхронно) }, "400": { description: Неизвестный топик } }
+  /api/test/settings:
+    post:
+      tags: [test]
+      summary: Настройки для тестов — aiDelayMs, queueDelayMs, httpTimeoutMs (только при включённом тестовом API)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { aiDelayMs: { type: integer, example: 0, description: Сколько «думает» ИИ после загрузки, 0–60000 мс } } } } } }
+      responses: { "200": { description: Новые настройки }, "400": { $ref: "#/components/responses/BadRequest" } }
+
+  /api/studies:
+    get:
+      tags: [studies]
+      summary: Список исследований (сотрудник — все, пациент — свои подписанные)
+      parameters:
+        - { name: status, in: query, description: "Один или несколько через запятую: new,in_progress", schema: { type: string } }
+        - { name: priority, in: query, schema: { type: string, enum: [cito, urgent, routine] } }
+        - { name: assigned, in: query, description: "me, none или id врача", schema: { type: string } }
+        - { name: search, in: query, description: Номер, ФИО или номер медкарты, schema: { type: string } }
+        - { name: from, in: query, description: Создано не раньше (ГГГГ-ММ-ДД), schema: { type: string } }
+        - { name: to, in: query, description: Создано не позже (ГГГГ-ММ-ДД, включительно), schema: { type: string } }
+        - { name: overdue, in: query, description: "1 — только просроченные", schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [-created, created, due, priority], default: -created } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: Страница списка
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/StudyListItem" } }, total: { type: integer }, page: { type: integer }, size: { type: integer }, pages: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [studies]
+      summary: Загрузить ЭКГ (медсестра, админ)
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, patientId, deviceId, priority]
+              properties:
+                file: { type: string, format: binary, description: ".csv/.json/.txt, 500–15000 чисел в мВ, до 2 МБ" }
+                patientId: { type: integer }
+                deviceId: { type: integer }
+                priority: { type: string, enum: [cito, urgent, routine] }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        "201": { description: Создано, ИИ начал анализ (ai.status = pending), content: { application/json: { schema: { $ref: "#/components/schemas/Study" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/studies/counters:
+    get:
+      tags: [studies]
+      summary: Счётчики для вкладок (очередь, мои, на проверке, просрочено)
+      responses: { "200": { description: Счётчики } }
+  /api/studies/{id}:
+    get:
+      tags: [studies]
+      summary: Исследование целиком
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: Исследование, content: { application/json: { schema: { $ref: "#/components/schemas/Study" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/studies/{id}/signal:
+    get:
+      tags: [studies]
+      summary: Сигнал ЭКГ (fs и массив samples)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Сигнал } }
+  /api/studies/{id}/history:
+    get:
+      tags: [studies]
+      summary: История действий и подписанные версии (сотрудники)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: История } }
+  /api/studies/{id}/take:
+    post:
+      tags: [studies]
+      summary: Взять в работу (кардиолог; только новое)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Взято }, "403": { $ref: "#/components/responses/Forbidden" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/assign:
+    post:
+      tags: [studies]
+      summary: Назначить кардиолога (заведующая)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { doctorId: { type: integer } } } } } }
+      responses: { "200": { description: Назначено }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/cancel:
+    post:
+      tags: [studies]
+      summary: Отменить новое исследование (медсестра, заведующая, админ)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string, minLength: 5 } } } } } }
+      responses: { "200": { description: Отменено }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/markers:
+    post:
+      tags: [studies]
+      summary: Поставить метку на кардиограмме (врач, который ведёт исследование)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { type: { type: string, enum: [P, QRS, T, PVC, AF, artifact] }, timeMs: { type: integer, example: 1500 } } } } } }
+      responses: { "201": { description: Метка создана }, "400": { $ref: "#/components/responses/BadRequest" }, "403": { $ref: "#/components/responses/Forbidden" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/markers/{markerId}:
+    delete:
+      tags: [studies]
+      summary: Удалить метку
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: markerId, in: path, required: true, schema: { type: integer } }]
+      responses: { "204": { description: Удалено }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/studies/{id}/findings/{findingId}:
+    post:
+      tags: [studies]
+      summary: Принять или отклонить находку ИИ
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: findingId, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { decision: { type: string, enum: [accepted, rejected] } } } } } }
+      responses: { "200": { description: Сохранено }, "400": { $ref: "#/components/responses/BadRequest" } }
+  /api/studies/{id}/conclusion:
+    put:
+      tags: [studies]
+      summary: Сохранить черновик заключения
+      description: |
+        version — версия, которую видел врач (0, если заключения ещё нет).
+        Если с тех пор кто-то сохранил заключение, вернётся 409 и текущая версия в поле current —
+        так две вкладки не затирают правки друг друга (оптимистичная блокировка).
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Conclusion" } } } }
+      responses:
+        "200": { description: Сохранено, content: { application/json: { schema: { $ref: "#/components/schemas/Conclusion" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/studies/{id}/submit:
+    post:
+      tags: [studies]
+      summary: Отправить на проверку заведующей
+      description: Нужны ритм, ЧСС, QRS, QT, хотя бы одна находка, текст от 10 символов и разобранные находки ИИ. Иначе 400 со списком problems
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: На проверке }, "400": { description: Список проблем в поле problems } }
+  /api/studies/{id}/return:
+    post:
+      tags: [studies]
+      summary: Вернуть на доработку (заведующая)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { comment: { type: string, minLength: 5 } } } } } }
+      responses: { "200": { description: Возвращено }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/sign:
+    post:
+      tags: [studies]
+      summary: Подписать (заведующая). Пациент получает уведомление
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Подписано }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/amend:
+    post:
+      tags: [studies]
+      summary: Поправка подписанного заключения (заведующая). Старая версия остаётся в истории
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string, minLength: 5 } } } } } }
+      responses: { "200": { description: Снова в работе }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/studies/{id}/report.html:
+    get:
+      tags: [studies]
+      summary: Заключение для печати (скачивается файлом; только подписанные)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: HTML-файл }, "409": { $ref: "#/components/responses/Conflict" } }
+
+  /api/patients:
+    get:
+      tags: [patients]
+      summary: Медкарты (сотрудники)
+      parameters:
+        - { name: search, in: query, description: ФИО, номер медкарты или телефон, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20 } }
+      responses: { "200": { description: Страница списка }, "403": { $ref: "#/components/responses/Forbidden" } }
+    post:
+      tags: [patients]
+      summary: Новая медкарта (медсестра, админ)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, birthDate, sex]
+              properties:
+                fullName: { type: string, example: Иван Тестов }
+                birthDate: { type: string, example: "1980-02-29" }
+                sex: { type: string, enum: [M, F] }
+                phone: { type: string }
+                allergies: { type: string, maxLength: 200 }
+      responses: { "201": { description: Создано }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/patients/me:
+    get:
+      tags: [patients]
+      summary: Своя медкарта (пациент)
+      responses: { "200": { description: Медкарта }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/patients/{id}:
+    get:
+      tags: [patients]
+      summary: Медкарта с исследованиями и записями
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "200": { description: Медкарта }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      tags: [patients]
+      summary: Изменить медкарту (медсестра, админ) — только присланные поля
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/Patient" } } } }
+      responses: { "200": { description: Сохранено }, "400": { $ref: "#/components/responses/BadRequest" } }
+
+  /api/notifications:
+    get:
+      tags: [clinic]
+      summary: Последние 30 уведомлений и число непрочитанных
+      responses: { "200": { description: Уведомления } }
+  /api/notifications/{id}/read:
+    post:
+      tags: [clinic]
+      summary: Отметить прочитанным
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { "204": { description: Готово }, "404": { $ref: "#/components/responses/NotFound" } }
+  /api/notifications/read-all:
+    post:
+      tags: [clinic]
+      summary: Прочитать все
+      responses: { "204": { description: Готово } }
+  /api/devices:
+    get:
+      tags: [clinic]
+      summary: Аппараты ЭКГ (сотрудники)
+      responses: { "200": { description: Список } }
+    post:
+      tags: [clinic]
+      summary: Добавить аппарат (админ)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string }, serial: { type: string, example: KA12-0003 }, room: { type: string } } } } } }
+      responses: { "201": { description: Создано }, "400": { $ref: "#/components/responses/BadRequest" }, "409": { $ref: "#/components/responses/Conflict" } }
+  /api/devices/{id}:
+    patch:
+      tags: [clinic]
+      summary: Изменить аппарат или вывести из работы (active false)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string }, serial: { type: string }, room: { type: string }, active: { type: boolean } } } } } }
+      responses: { "200": { description: Сохранено } }
+  /api/audit:
+    get:
+      tags: [clinic]
+      summary: Журнал действий (заведующая, админ)
+      parameters:
+        - { name: action, in: query, schema: { type: string, example: study.sign } }
+        - { name: entity, in: query, schema: { type: string, enum: [study, patient, user, device] } }
+        - { name: user, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: integer, default: 50 } }
+      responses: { "200": { description: Страница журнала } }
+  /api/dashboard:
+    get:
+      tags: [clinic]
+      summary: Показатели отделения (заведующая, админ)
+      responses: { "200": { description: Показатели } }
+  /api/test/studies/{id}/age:
+    post:
+      tags: [test]
+      summary: «Состарить» исследование — сдвинуть создание и срок на hours часов назад (только тестовое API)
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { hours: { type: number, example: 5 } } } } } }
+      responses: { "200": { description: Новые createdAt и dueAt }, "404": { $ref: "#/components/responses/NotFound" } }

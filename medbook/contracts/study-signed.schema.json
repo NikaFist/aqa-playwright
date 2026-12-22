@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data события study.signed",
+  "type": "object",
+  "required": ["studyId", "number", "mrn", "signedBy", "signedAt"],
+  "properties": {
+    "studyId": { "type": "integer", "minimum": 1 },
+    "number": { "type": "string", "pattern": "^ECG-\\d{4}-\\d{5}$" },
+    "mrn": { "type": "string", "pattern": "^MK-\\d{6}$" },
+    "signedBy": { "type": "integer", "minimum": 1 },
+    "signedAt": { "type": "string" }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "mobile-testy",
+  "version": "1.0.0",
+  "description": "Мои мобильные автотесты для MedBook Mobile: Appium + WebdriverIO + TypeScript",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "wdio run wdio.android.conf.ts",
+    "test:ios": "wdio run wdio.ios.conf.ts",
+    "appium": "appium",
+    "doctor": "appium driver doctor uiautomator2"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@wdio/appium-service": "^9.33.1",
+    "@wdio/cli": "^9.33.1",
+    "@wdio/globals": "^9.33.1",
+    "@wdio/local-runner": "^9.33.1",
+    "@wdio/mocha-framework": "^9.33.1",
+    "@wdio/spec-reporter": "^9.33.1",
+    "appium": "^3.9.1",
+    "appium-uiautomator2-driver": "^8.7.3",
+    "typescript": "^5.9.3"
+  }
+}

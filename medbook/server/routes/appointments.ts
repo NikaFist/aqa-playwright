@@ -5,20 +5,25 @@ import { db, type Appointment, type Doctor } from "../db.js";
 import { requireAuth, requireRole } from "../auth.js";
 import { ALL_TIMES, isValidDate, isWeekend, today } from "../dates.js";
 import { BUGS } from "../bugs.js";
+import { enqueue, sendEmail } from "../jobs.js";
+import { publish, TOPICS } from "../integrations/events.js";
+import { flags, APP_URL } from "../integrations/config.js";
+import { lastPayment, paymentJson } from "./payments.js";
 
 export const appointmentsRouter = Router();
 appointmentsRouter.use(requireAuth);
 
-type Row = Appointment & { doctor_name: string; specialty: string; patient_name: string };
+type Row = Appointment & { doctor_name: string; specialty: string; price: number; patient_name: string };
 
 const toJson = (a: Row) => ({
   id: a.id, date: a.date, time: a.time, reason: a.reason, sms: !!a.sms, status: a.status,
+  smsStatus: a.sms_status, price: a.price, payment: paymentJson(lastPayment(a.id)),
   doctor: { id: a.doctor_id, name: a.doctor_name, specialty: a.specialty },
   patient: { id: a.user_id, name: a.patient_name },
 });
 
 function visibleRows(user: Express.Request["user"] & {}) {
-  const base = `SELECT a.*, d.name AS doctor_name, d.specialty, u.name AS patient_name
+  const base = `SELECT a.*, d.name AS doctor_name, d.specialty, d.price, u.name AS patient_name
     FROM appointments a JOIN doctors d ON d.id = a.doctor_id JOIN users u ON u.id = a.user_id`;
   const order = " ORDER BY a.date, a.time";
   if (user.role === "admin") return db.prepare(base + order).all() as Row[];
@@ -79,7 +84,18 @@ appointmentsRouter.post("/", requireRole("patient"), (req, res) => {
 
   const r = db.prepare("INSERT INTO appointments (user_id, doctor_id, date, time, reason, sms) VALUES (?, ?, ?, ?, ?, ?)")
     .run(req.user!.id, doctor!.id, date, time, reason.trim(), sms ? 1 : 0);
-  const row = visibleRows(req.user!).find(a => a.id === Number(r.lastInsertRowid))!;
+  const id = Number(r.lastInsertRowid);
+  const u = req.user!;
+  // Дальше — «потом», через очередь: письмо-подтверждение и SMS (если просили и фича включена)
+  sendEmail(u.email, `Вы записаны: ${doctor!.name}, ${date} ${time}`,
+    `<p>Здравствуйте, ${u.name}!</p><p>Вы записаны на приём: <b>${doctor!.name}</b> (${doctor!.specialty}), ${date} в ${time}.</p>
+<p>Стоимость: ${doctor!.price} BYN.</p><p><a href="${APP_URL}/appointments">Мои записи</a></p>`, `appointment:${id}`);
+  if (sms && flags.smsNotifications) {
+    enqueue("sms", { to: u.phone, text: `MedBook: вы записаны к ${doctor!.name} ${date} в ${time}` }, `appointment:${id}`);
+    db.prepare("UPDATE appointments SET sms_status = 'queued' WHERE id = ?").run(id);
+  }
+  publish(TOPICS.appointments, "appointment.created", id, { appointmentId: id, userId: u.id, doctorId: doctor!.id, date, time, price: doctor!.price });
+  const row = visibleRows(u).find(a => a.id === id)!;
   res.status(201).json(toJson(row));
 });
 
@@ -91,6 +107,7 @@ appointmentsRouter.post("/:id/cancel", (req, res) => {
   if (!own && !BUGS) return res.status(403).json({ error: "Это не ваша запись" });
   if (appt.status !== "booked") return res.status(409).json({ error: "Запись уже отменена или завершена" });
   db.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?").run(appt.id);
+  publish(TOPICS.appointments, "appointment.cancelled", appt.id, { appointmentId: appt.id, userId: appt.user_id, cancelledBy: req.user!.id });
   res.json({ id: appt.id, status: "cancelled" });
 });
 

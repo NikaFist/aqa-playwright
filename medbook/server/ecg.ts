@@ -26,8 +26,10 @@ export function synth(rhythm: Rhythm, hr: number, seed: number): number[] {
     rr *= rhythm === "af" ? 0.6 + r() * 0.8 : 0.97 + r() * 0.06;
     t += rr;
   }
+  // Экстрасистола приходит раньше времени, после неё — компенсаторная пауза
+  if (rhythm === "pvc") for (let i = 3; i < beats.length - 1; i += 4) beats[i] -= 0.3 * (60 / hr);
   beats.forEach((bt, i) => {
-    const pvc = rhythm === "pvc" && i % 4 === 3;
+    const pvc = rhythm === "pvc" && i % 4 === 3 && i < beats.length - 1;
     const pr = rhythm === "block" ? 0.3 : 0.16;
     const from = Math.max(0, Math.floor((bt - 0.4) * FS)), to = Math.min(n, Math.floor((bt + 0.6) * FS));
     for (let k = from; k < to; k++) {
@@ -89,7 +91,12 @@ export function analyze(samples: number[], fs: number): AiResult {
   for (let i = 1; i < peaks.length - 1; i++) {
     if (rr[i - 1] < median * 0.85 && rr[i] > median * 1.1) pvcs.push(i);
   }
-  const irregular = sd / mean > 0.12 && pvcs.length < 2;
+  // Неравномерность считаем без интервалов вокруг экстрасистол: иначе они сами дают «неровный» ритм
+  const near = new Set(pvcs.flatMap(i => [i - 1, i]));
+  const clean = rr.filter((_, k) => !near.has(k));
+  const cMean = clean.reduce((a, b) => a + b, 0) / (clean.length || 1);
+  const cSd = Math.sqrt(clean.reduce((a, b) => a + (b - cMean) ** 2, 0) / (clean.length || 1));
+  const irregular = sd / mean > 0.12 && (clean.length < 3 || cSd / cMean > 0.1);
 
   if (irregular) findings.push({ code: "AF", label: "Фибрилляция предсердий", confidence: 0.86, startMs: 0, endMs: ms(samples.length) });
   else if (hr > 100) findings.push({ code: "TACHY", label: "Синусовая тахикардия", confidence: 0.9, startMs: null, endMs: null });

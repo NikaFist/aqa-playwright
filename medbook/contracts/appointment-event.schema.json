@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data события appointment.created / appointment.cancelled",
+  "type": "object",
+  "required": ["appointmentId", "userId"],
+  "properties": {
+    "appointmentId": { "type": "integer", "minimum": 1 },
+    "userId": { "type": "integer", "minimum": 1 },
+    "doctorId": { "type": "integer", "minimum": 1 },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "time": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+    "price": { "type": "integer", "minimum": 0 },
+    "cancelledBy": { "type": "integer", "minimum": 1 }
+  }
+}

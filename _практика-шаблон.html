@@ -1,0 +1,275 @@
+<style>
+/* Практика на телефоне: задание → мой код/ответ → разбор Gemini (что не так, как надо, почему) */
+.wrap { max-width: 720px; margin: 0 auto; padding-block: 16px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.task { overflow-wrap: anywhere; font-size: 16px }
+.task h2 { font: 600 18px/1.3 var(--display); margin: 0 0 6px }
+.task pre, .fb pre { overflow-x: auto; background: var(--chip); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45 }
+.task code, .fb code { font-family: ui-monospace, Menlo, monospace; font-size: .9em }
+.task :not(pre) > code, .fb :not(pre) > code { background: var(--chip); border-radius: 5px; padding: 1px 5px }
+.task table { border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto }
+.task td, .task th { border: 1px solid var(--line); padding: 4px 8px }
+textarea.code { width: 100%; min-height: 220px; resize: vertical; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); font: 14px/1.45 ui-monospace, Menlo, monospace; tab-size: 2 }
+.keys { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch }
+.keys button { flex: 0 0 auto; min-width: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font: 14px ui-monospace, Menlo, monospace; cursor: pointer }
+.st { font-size: 13px; color: var(--mute) }
+.fb { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere }
+.fb h3 { margin: 6px 0 0; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) }
+.fb .v { font-weight: 700; font-size: 18px }
+.v.ok { color: var(--good) } .v.almost { color: var(--hint) } .v.wrong { color: var(--bad) }
+.fb .item { border-left: 3px solid var(--hint); padding: 2px 0 2px 10px; display: flex; flex-direction: column; gap: 4px }
+.fb .item b { font-weight: 600 }
+.reveal { background: var(--hint-bg); border-radius: 12px; padding: 10px 14px; overflow-wrap: anywhere }
+.reveal h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--hint) }
+.nav2 { display: flex; gap: 8px }
+.nav2 .btn { flex: 1 }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <h1>Практика: задания с проверкой</h1>
+    <div class="mute">Выбери задание, напиши код или ответ и нажми «Проверить». Gemini сравнит с эталоном и объяснит: что не так, как должно быть и почему. Запустить тест на телефоне нельзя — проверка по тексту, прогон потом на компьютере.</div>
+  </header>
+
+  <details class="key" id="key-box">
+    <summary>Ключ Gemini</summary>
+    <div class="row">
+      <input type="password" id="key" placeholder="AIza…" autocomplete="off" aria-label="Ключ Gemini">
+      <button class="btn" id="key-save">Сохранить</button>
+      <button class="btn" id="key-del">Удалить</button>
+    </div>
+    <p class="mute" id="key-state"></p>
+  </details>
+
+  <div class="bar">
+    <select id="topic" aria-label="Тема"></select>
+  </div>
+  <div class="bar">
+    <select id="task" aria-label="Задание"></select>
+  </div>
+
+  <section class="card">
+    <div class="task" id="task-text"></div>
+    <details id="intro-box"><summary>Вводная к практике темы</summary><div class="task" id="intro"></div></details>
+  </section>
+
+  <section class="card">
+    <div class="keys" id="keys" aria-label="Символы"></div>
+    <textarea class="code" id="ans" placeholder="Твой код или ответ…" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn main" id="check">Проверить</button>
+      <button class="btn" id="hint-btn">Подсказка</button>
+      <button class="btn" id="sol-btn">Решение</button>
+    </div>
+    <div class="st" id="st"></div>
+    <div id="reveal"></div>
+    <div class="fb" id="fb" hidden></div>
+  </section>
+
+  <div class="nav2">
+    <button class="btn" id="prev">← Пред.</button>
+    <button class="btn" id="done">Отметить сделанным</button>
+    <button class="btn" id="next">След. →</button>
+  </div>
+</div>
+
+<script>__MARKED__</script>
+<script>
+const TASKS = __TASKS__, APP = __APP__;
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const KEYS = ["(", ")", "{", "}", "[", "]", "\"", "'", "`", ";", ".", ",", "=>", "=", ":", "/", "<", ">", "await ", "expect(", "page.", "getByRole(", "  "];
+const $ = id => document.getElementById(id);
+const md = s => marked.parse(s || "");
+const esc = s => String(s || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+let st = {}; try { st = JSON.parse(localStorage.getItem("practice") || "{}") } catch (e) {}
+// st[id] = { draft, status: "ok"|"almost"|"wrong"|"done", last: {...разбор}, shownHint, shownSol }
+const save = () => { try { localStorage.setItem("practice", JSON.stringify(st)) } catch (e) {} };
+const S = id => (st[id] ||= {});
+let cur = null, busy = false;
+
+// ---- выбор темы и задания ----
+const topics = [...new Set(TASKS.map(t => t.topic))];
+const mark = t => ({ ok: "✅ ", done: "✅ ", almost: "🟡 ", wrong: "❌ " }[S(t.id).status] || "");
+function drawTopics() {
+  const sel = $("topic"), v = sel.value;
+  sel.innerHTML = topics.map(tp => {
+    const list = TASKS.filter(t => t.topic === tp), ok = list.filter(t => ["ok", "done"].includes(S(t.id).status)).length;
+    return `<option value="${esc(tp)}">${esc(tp)} · ${ok}/${list.length}</option>`;
+  }).join("");
+  if (v) sel.value = v;
+}
+function drawTasks() {
+  const sel = $("task");
+  sel.innerHTML = TASKS.filter(t => t.topic === $("topic").value).map(t => `<option value="${esc(t.id)}">${mark(t)}${esc(t.title)}</option>`).join("");
+  if (cur && cur.topic === $("topic").value) sel.value = cur.id;
+}
+function open(id) {
+  cur = TASKS.find(t => t.id === id) || TASKS[0];
+  try { localStorage.setItem("practice-cur", cur.id) } catch (e) {}
+  $("topic").value = cur.topic; drawTasks(); $("task").value = cur.id;
+  $("task-text").innerHTML = `<h2>${esc(cur.title)}</h2>` + md(cur.body);
+  $("intro-box").hidden = !cur.intro.trim(); $("intro").innerHTML = md(cur.intro);
+  const s = S(cur.id);
+  $("ans").value = s.draft || "";
+  $("hint-btn").hidden = !cur.hints.length; $("sol-btn").hidden = !cur.solution;
+  $("reveal").innerHTML = "";
+  if (s.shownHint) showHint(); if (s.shownSol) showSol();
+  drawFb(s.last);
+  $("done").textContent = s.status === "done" || s.status === "ok" ? "✅ Сделано" : "Отметить сделанным";
+  $("st").textContent = "";
+  window.scrollTo({ top: 0 });
+}
+$("topic").onchange = () => open(TASKS.find(t => t.topic === $("topic").value).id);
+$("task").onchange = () => open($("task").value);
+const step = d => { const i = TASKS.indexOf(cur) + d; if (TASKS[i]) open(TASKS[i].id) };
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+$("done").onclick = () => { const s = S(cur.id); s.status = s.status === "done" ? "" : "done"; save(); drawTopics(); open(cur.id) };
+
+// ---- ввод кода: черновик и кнопки символов ----
+$("ans").oninput = () => { S(cur.id).draft = $("ans").value; save() };
+$("keys").innerHTML = KEYS.map(k => `<button type="button">${k === "  " ? "⇥" : esc(k)}</button>`).join("");
+[...$("keys").children].forEach((b, i) => {
+  b.onpointerdown = e => e.preventDefault(); // клавиатура телефона не прячется
+  b.onclick = () => {
+    const ta = $("ans"), a = ta.selectionStart, z = ta.selectionEnd;
+    ta.setRangeText(KEYS[i], a, z, "end"); ta.focus(); ta.oninput();
+  };
+});
+
+// ---- подсказка и решение ----
+function showHint() {
+  if ($("hint-box")) return;
+  $("reveal").insertAdjacentHTML("beforeend", `<div class="reveal" id="hint-box"><h3>Подсказка</h3>${cur.hints.map(md).join("")}</div>`);
+}
+function showSol() {
+  if ($("sol-box")) return;
+  $("reveal").insertAdjacentHTML("beforeend", `<div class="reveal" id="sol-box"><h3>Решение</h3>${md(cur.solution)}</div>`);
+}
+$("hint-btn").onclick = () => { S(cur.id).shownHint = true; save(); showHint() };
+$("sol-btn").onclick = () => {
+  if (!S(cur.id).last && !confirm("Ещё не было попытки. Точно показать решение?")) return;
+  S(cur.id).shownSol = true; save(); showSol();
+};
+
+// ---- разбор ----
+const VERD = { ok: "✅ Верно", almost: "🟡 Почти", wrong: "❌ Пока не так" };
+function drawFb(r) {
+  const fb = $("fb");
+  if (!r) { fb.hidden = true; fb.innerHTML = ""; return }
+  fb.hidden = false;
+  let h = `<div class="v ${r.verdict}">${VERD[r.verdict] || esc(r.verdict)}</div>`;
+  if (r.good) h += `<h3>Что хорошо</h3>${md(r.good)}`;
+  if (r.issues?.length) h += `<h3>Что не так</h3>` + r.issues.map(x =>
+    `<div class="item"><div><b>Не так:</b> ${md(x.what)}</div><div><b>Как надо:</b> ${md(x.how)}</div><div><b>Почему:</b> ${md(x.why)}</div></div>`).join("");
+  if (r.fixed) h += `<h3>Твой код с исправлениями</h3>${md("```ts\n" + r.fixed.replace(/^```\w*\n?|```$/g, "") + "\n```")}`;
+  if (r.next) h += `<h3>Дальше</h3>${md(r.next)}`;
+  if (r.verdict === "ok") h += `<p class="mute">Прогони потом на компьютере: «Готово, когда» из задания.</p>`;
+  fb.innerHTML = h;
+}
+
+function prompt(answer, prev) {
+  const api = /\/api|API|Swagger|openapi/i.test(cur.body) ? `\n\nОписание API MedBook (openapi.yaml):\n${APP.openapi}` : "";
+  return `Ты — наставник по автоматизации тестирования (Playwright ${APP.pw} + TypeScript). Ученица — ручной QA, учится на Middle AQA. Она решает практическое задание курса на телефоне: запустить код не может, поэтому проверяешь по тексту.
+
+Тема: ${cur.topic}
+Вводная к практике темы:
+${cur.intro.slice(0, 3000)}
+
+Задание «${cur.title}»:
+${cur.body}
+
+Подсказка из курса:
+${cur.hints.join("\n") || "(нет)"}
+
+Эталонное решение из курса (ученице его не показывай целиком, если она сама не дошла):
+${cur.solution || "(нет — оцени по своему знанию Playwright и задания)"}
+
+Про учебное приложение MedBook (README):
+${APP.readme}${api}
+${prev ? `\nПрошлая попытка и твой разбор (она исправляла после него):\n${prev.answer}\n---\n${JSON.stringify(prev.result)}\n` : ""}
+Её ответ сейчас:
+"""
+${answer}
+"""
+
+Как проверять:
+- Сравни со смыслом задания и эталоном. Другой, но рабочий и грамотный способ — это тоже верно.
+- Если задание не про код (запустить, посмотреть в DevTools, объяснить), оцени её описание/выводы.
+- Смотри на типичные ошибки: пропущенный await, ожидания через waitForTimeout вместо веб-первых проверок, хрупкие локаторы (CSS/XPath вместо getByRole/getByTestId), неверная роль или текст, strict mode, проверки не того, что просили, пропущенные шаги задания, синтаксис TypeScript.
+- Мелочи стиля (кавычки, отступы) не считать ошибкой.
+- Пиши по-русски, на «ты», просто и коротко. Код в ответе — в markdown \`\`\`ts.
+
+Верни ТОЛЬКО JSON:
+{"verdict": "ok" | "almost" | "wrong",
+ "good": "что хорошо, 1–2 предложения",
+ "issues": [{"what": "что не так (конкретно, с её строкой)", "how": "как должно быть (можно кусок кода)", "why": "почему так правильно"}],
+ "fixed": "её код с минимальными исправлениями (только если это код и были ошибки, иначе пустая строка)",
+ "next": "одна подсказка, что сделать или проверить дальше"}
+ok — задание выполнено (можно с мелкими замечаниями), almost — в целом верно, но есть 1–2 ошибки, wrong — не работает или решает не то.`;
+}
+
+$("check").onclick = async () => {
+  if (busy) return;
+  const answer = $("ans").value.trim();
+  if (!answer) { $("st").textContent = "Сначала напиши код или ответ."; return }
+  if (!geminiKey()) { $("st").textContent = "Нужен ключ Gemini — блок «Ключ Gemini» вверху."; $("key-box").open = true; return }
+  busy = true; $("check").disabled = true; $("st").textContent = "Gemini проверяет… (10–30 сек)";
+  const s = S(cur.id);
+  try {
+    const r = await gemini(prompt(answer, s.lastAnswer ? { answer: s.lastAnswer, result: s.last } : null));
+    s.last = r; s.lastAnswer = answer;
+    if (s.status !== "done" || r.verdict === "ok") s.status = r.verdict;
+    save(); drawFb(r); drawTopics(); drawTasks(); $("st").textContent = "";
+    $("fb").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    $("st").textContent = ({
+      bad_key: "Gemini не принял ключ. Проверь его в блоке «Ключ Gemini».",
+      region: "Google не даёт Gemini API из этой страны. Попробуй с VPN.",
+      rate_limited: "Лимит бесплатного ключа. Подожди минуту и попробуй снова.",
+    })[e.code] || ("Не получилось проверить: " + (e.detail || e.message || e.code));
+  } finally { busy = false; $("check").disabled = false }
+};
+
+// ---- Gemini ----
+const geminiKey = () => { try { return localStorage.getItem("gemini-key") || "" } catch (e) { return "" } };
+async function gemini(text) {
+  let saved = ""; try { saved = localStorage.getItem("gemini-model") || "" } catch (e) {}
+  let last;
+  for (const model of [...new Set([saved, ...GEMINI_MODELS].filter(Boolean))]) {
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+        body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json" } }),
+      });
+    } catch (e) { throw { code: "net", detail: "Нет связи с Gemini: " + e.message } }
+    if (res.ok) {
+      const data = await res.json();
+      const out = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+      try { localStorage.setItem("gemini-model", model) } catch (e) {}
+      try { return JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)) }
+      catch (e) { last = { status: 0, detail: `${model}: ответ не JSON` }; continue }
+    }
+    let msg = ""; try { msg = (await res.json()).error?.message || "" } catch (e) {}
+    last = { status: res.status, detail: `${model}: ${res.status} ${msg}`.trim() };
+    if (res.status === 401 || /api key/i.test(msg)) throw { code: "bad_key", detail: last.detail };
+    if (/location is not supported/i.test(msg)) throw { code: "region", detail: last.detail };
+  }
+  throw { code: last?.status === 429 ? "rate_limited" : "upstream", detail: last?.detail };
+}
+function drawKey() {
+  $("key-state").textContent = geminiKey() ? "Ключ сохранён на этом телефоне (тот же, что в тренажёре)." : "Ключа нет: можно читать задания, подсказки и решения, но без проверки.";
+  $("key").value = ""; $("key-box").open = !geminiKey();
+}
+$("key-save").onclick = () => { const v = $("key").value.trim(); if (!v) return; try { localStorage.setItem("gemini-key", v) } catch (e) {} drawKey() };
+$("key-del").onclick = () => { try { localStorage.removeItem("gemini-key") } catch (e) {} drawKey() };
+
+drawKey(); drawTopics();
+let start = null; try { start = localStorage.getItem("practice-cur") } catch (e) {}
+open(start || TASKS[0].id);
+</script>

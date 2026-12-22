@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Конверт события MedBook",
+  "type": "object",
+  "required": ["eventId", "type", "occurredAt", "source", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "Уникальный id события — по нему получатель отсеивает повторы" },
+    "type": { "type": "string", "enum": ["appointment.created", "appointment.cancelled", "payment.succeeded", "payment.failed", "study.signed"] },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "source": { "const": "medbook" },
+    "data": { "type": "object" }
+  }
+}

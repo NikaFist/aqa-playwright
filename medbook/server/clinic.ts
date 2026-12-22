@@ -2,6 +2,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { db, type User } from "./db.js";
 import { now } from "./dates.js";
+import { push } from "./realtime.js";
 
 // Кардиолог = врач, у которого в каталоге специальность «Кардиолог»
 export function isCardiologist(u: User) {
@@ -32,6 +33,7 @@ export function audit(userId: number | null, action: string, entity: string, ent
 export function notify(userId: number | null | undefined, text: string, link: string) {
   if (!userId) return;
   db.prepare("INSERT INTO notifications (user_id, text, link, created_at) VALUES (?, ?, ?, ?)").run(userId, text, link, now());
+  push(userId, { type: "notification", text, link }); // сразу в браузер по WebSocket
 }
 
 // Номер медкарты и номер исследования
@@ -60,7 +62,7 @@ export const RHYTHMS: Record<string, string> = {
   tachy: "Синусовая тахикардия", brady: "Синусовая брадикардия", other: "Другой ритм",
 };
 export const CONCLUSION_FINDINGS: Record<string, string> = {
-  NORMAL: "Без патологии", PVC: "Желудочковые экстрасистолы", PAC: "Наджелудочковые экстрасистолы",
+  NONE: "Дополнительных находок нет", PVC: "Желудочковые экстрасистолы", PAC: "Наджелудочковые экстрасистолы",
   AVB1: "АВ-блокада I степени", RBBB: "Блокада правой ножки пучка Гиса", ISCH: "Признаки ишемии",
 };
 export const PRIORITY_NAMES = { cito: "Cito (1 ч)", urgent: "Срочно (4 ч)", routine: "Планово (48 ч)" } as const;

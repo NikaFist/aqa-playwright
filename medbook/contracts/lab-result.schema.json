@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Результат анализа из лаборатории (топик lab.results)",
+  "type": "object",
+  "required": ["resultId", "mrn", "test", "value", "unit", "takenAt"],
+  "properties": {
+    "resultId": { "type": "string", "minLength": 1, "description": "id в лаборатории; повтор с тем же id не задваивается" },
+    "mrn": { "type": "string", "pattern": "^MK-\\d{6}$", "description": "номер медкарты пациента" },
+    "test": { "type": "string", "minLength": 1 },
+    "value": { "type": "number" },
+    "unit": { "type": "string", "minLength": 1 },
+    "flag": { "type": "string", "enum": ["low", "normal", "high"] },
+    "takenAt": { "type": "string", "format": "date-time" }
+  }
+}

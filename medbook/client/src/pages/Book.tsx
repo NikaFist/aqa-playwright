@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, ApiError, type Doctor } from "../api";
 import { useToast } from "../components/Toast";
+import { useConfig } from "../config";
 
 const todayStr = () => {
   const d = new Date(), p = (n: number) => String(n).padStart(2, "0");
@@ -12,6 +13,7 @@ export function Book() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { flags } = useConfig();
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [date, setDate] = useState("");
   const [slots, setSlots] = useState<{ time: string; free: boolean }[] | null>(null);
@@ -42,7 +44,7 @@ export function Book() {
     if (Object.keys(found).length) return;
     setSending(true);
     try {
-      await api("/api/appointments", { body: { doctorId: Number(id), date, time, reason, sms } });
+      await api("/api/appointments", { body: { doctorId: Number(id), date, time, reason, sms: flags.smsNotifications && sms } });
       toast("Вы записаны! Ждём вас на приёме");
       navigate("/appointments");
     } catch (err) {
@@ -85,9 +87,12 @@ export function Book() {
           {errors.reason && <small className="field-error">{errors.reason}</small>}
         </label>
 
-        <label className="check">
-          <input type="checkbox" checked={sms} onChange={e => setSms(e.target.checked)} /> Напомнить по SMS за день
-        </label>
+        {/* Фича smsNotifications выключена — галочки нет */}
+        {flags.smsNotifications && (
+          <label className="check">
+            <input type="checkbox" checked={sms} onChange={e => setSms(e.target.checked)} /> Прислать SMS-подтверждение
+          </label>
+        )}
 
         <button className="btn btn-main" disabled={sending}>{sending ? "Записываем…" : "Записаться"}</button>
       </form>

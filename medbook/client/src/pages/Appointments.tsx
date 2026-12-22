@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useConfig } from "../config";
+import { onServerEvent } from "../realtime";
 import { api, ApiError, formatDate, STATUS_NAMES, type Appointment } from "../api";
 import { useAuth } from "../auth";
 import { Modal } from "../components/Modal";
@@ -23,6 +26,13 @@ export function Appointments() {
     api<Appointment[]>(`/api/appointments${tab ? `?status=${tab}` : ""}`).then(setRows);
   };
   useEffect(load, [tab]);
+  const { flags } = useConfig();
+  // SMS ушла или оплата подтвердилась — сервер сообщает по WebSocket, перечитываем список
+  useEffect(() => {
+    const offs = [onServerEvent("sms", () => api<Appointment[]>(`/api/appointments${tab ? `?status=${tab}` : ""}`).then(setRows)),
+                  onServerEvent("payment", () => api<Appointment[]>(`/api/appointments${tab ? `?status=${tab}` : ""}`).then(setRows))];
+    return () => offs.forEach(f => f());
+  }, [tab]);
 
   async function cancel() {
     if (!toCancel) return;
@@ -58,19 +68,29 @@ export function Appointments() {
       {rows && !rows.length && <p className="empty">Записей нет</p>}
       {rows && rows.length > 0 && (
         <div className="table-wrap">
-          <table>
+          <table className="cards" aria-label="Записи">
             <thead>
-              <tr><th>Дата</th><th>Время</th><th>{isDoctor ? "Пациент" : "Врач"}</th><th>Причина</th><th>Статус</th><th></th></tr>
+              <tr><th>Дата</th><th>Время</th><th>{isDoctor ? "Пациент" : "Врач"}</th><th>Причина</th><th>Статус</th><th>Оплата</th><th></th></tr>
             </thead>
             <tbody>
               {rows.map(a => (
                 <tr key={a.id} data-testid="appointment-row">
-                  <td>{formatDate(a.date)}</td>
-                  <td>{a.time}</td>
-                  <td>{isDoctor ? a.patient.name : <>{a.doctor.name}<br /><small className="muted">{a.doctor.specialty}</small></>}</td>
-                  <td>{a.reason}</td>
-                  <td><span className={`status status-${a.status}`}>{STATUS_NAMES[a.status]}</span></td>
-                  <td>
+                  <td data-label="Дата">{formatDate(a.date)}</td>
+                  <td data-label="Время">{a.time}</td>
+                  <td data-label={isDoctor ? "Пациент" : "Врач"}>{isDoctor ? a.patient.name : <>{a.doctor.name}<br /><small className="muted">{a.doctor.specialty}</small></>}</td>
+                  <td data-label="Причина">{a.reason}</td>
+                  <td data-label="Статус">
+                    <span className={`status status-${a.status}`}>{STATUS_NAMES[a.status]}</span>
+                    {a.smsStatus && <><br /><small className="muted" data-testid="sms-status">SMS: {SMS_NAMES[a.smsStatus]}</small></>}
+                  </td>
+                  <td data-label="Оплата" data-testid="payment-cell">
+                    {a.price} BYN<br />
+                    <small className={a.payment?.status === "paid" ? "paid" : "muted"}>{a.payment ? PAY_NAMES[a.payment.status] : "не оплачено"}</small>
+                  </td>
+                  <td className="actions">
+                    {a.status === "booked" && !isDoctor && flags.onlinePayments && a.payment?.status !== "paid" && (
+                      <Link className="btn btn-small btn-main" to={`/appointments/${a.id}/pay`}>Оплатить</Link>
+                    )}{" "}
                     {a.status === "booked" && !isDoctor && (
                       <button className="btn btn-small btn-danger" onClick={() => setToCancel(a)}>Отменить</button>
                     )}
@@ -92,3 +112,6 @@ export function Appointments() {
     </section>
   );
 }
+
+const SMS_NAMES = { queued: "отправляется", sent: "отправлена", failed: "не отправлена" } as const;
+const PAY_NAMES = { pending: "ожидает подтверждения", paid: "оплачено", failed: "ошибка оплаты" } as const;

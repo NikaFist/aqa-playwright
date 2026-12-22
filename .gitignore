@@ -6,6 +6,9 @@ playwright-report/
 playwright/.auth/
 .env
 
+# мобильные тесты: логи Appium
+mobile-testy/logs/
+
 # база MedBook создаётся при запуске
 medbook/data/
 

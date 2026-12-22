@@ -112,3 +112,105 @@ th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: le
   .tiles { flex-direction: column; }
 }
 .field { display: grid; gap: 4px; } .field label { font-weight: 500; }
+
+/* ===== Кардио-отделение ===== */
+.narrow-wide { max-width: 680px; margin: 0 auto; }
+.mt { margin-top: 24px; }
+.small { font-size: 13px; }
+.danger { color: var(--danger); font-weight: 600; }
+.tiles.wrap { flex-wrap: wrap; }
+a.tile { text-decoration: none; color: var(--ink); }
+.tile-alert b { color: var(--danger); }
+label.inline { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+.tabs .count { margin-left: 6px; background: var(--bg); border-radius: 10px; padding: 0 7px; font-size: 13px; }
+.prio { padding: 2px 8px; border-radius: 10px; font-size: 13px; white-space: nowrap; background: #eef1f0; }
+.prio-cito { background: #b42318; color: #fff; }
+.prio-urgent { background: #fdebc8; color: #7a4a00; }
+.st-new { background: #e0ecff; } .st-in_progress { background: #fff4d6; } .st-review { background: #efe4ff; }
+.st-signed { background: var(--ok-bg); } .st-cancelled { background: var(--err-bg); color: var(--danger); }
+tr.overdue td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.badge-overdue { margin-left: 6px; color: var(--danger); font-size: 12px; font-weight: 600; }
+.study-head { margin-bottom: 14px; }
+.study-head .actions { margin-top: 12px; }
+.note.warn { background: #fff4d6; margin-bottom: 12px; }
+.with-unit { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+.with-unit input { width: 100%; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+.allergy { color: var(--danger); }
+.timeline { display: grid; gap: 8px; padding-left: 20px; }
+.marker-list { list-style: none; padding: 0; display: grid; gap: 4px; }
+.marker-list li { display: flex; gap: 8px; align-items: center; }
+.spinner-inline { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; vertical-align: middle; }
+button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.ecg-scroll { overflow-x: auto; border: 1px solid #f2c6c6; border-radius: 8px; background: #fffafa; }
+.ecg-svg { display: block; }
+.ecg-svg.editable { cursor: crosshair; }
+.grid-minor { stroke: #f6dada; stroke-width: .5; }
+.grid-major { stroke: #eeb4b4; stroke-width: 1; }
+.ecg-line { fill: none; stroke: #1d2433; stroke-width: 1.3; }
+.finding-zone { fill: rgba(15, 118, 110, .12); }
+.marker-line { stroke: #0f766e; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.marker-text, .axis-text { font-size: 11px; fill: #0f766e; }
+.axis-text { fill: #5b6475; }
+
+.combo { position: relative; }
+.combo-list { position: absolute; top: 66px; left: 0; right: 0; z-index: 5; list-style: none; margin: 0; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+.combo-list li { padding: 7px 9px; border-radius: 6px; cursor: pointer; }
+.combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--ok-bg); }
+
+.bell { position: relative; }
+.bell-count { margin-left: 4px; background: var(--danger); color: #fff; border-radius: 10px; padding: 0 6px; font-size: 12px; }
+.bell-panel { position: absolute; right: 0; top: 38px; z-index: 15; width: min(340px, 90vw); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.15); }
+.bell-panel ul { list-style: none; padding: 0; margin: 8px 0 0; max-height: 360px; overflow-y: auto; }
+.bell-panel li button { width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: 8px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.bell-panel li.unread button { background: var(--ok-bg); font-weight: 500; }
+
+.bars { display: flex; gap: 6px; align-items: flex-end; height: 160px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+.bar { width: 100%; max-width: 28px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar-val, .bar-label { font-size: 11px; color: var(--muted); }
+
+/* ===== Интеграции (тема 24) ===== */
+.env-badge { background: #f0a500; color: #222; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 8px; align-self: center; }
+.pay-frame { width: 100%; height: 380px; border: 1px solid #ccd; border-radius: 8px; background: #fff; }
+.paid { color: #0a7d55; font-weight: 600; }
+.job-failed { background: #fde2e2; } .job-done { background: #dff5e6; } .job-queued { background: #fff4d6; }
+
+/* ===== Телефоны и узкие экраны (до 720 px) =====
+   - меню прячется под кнопку «Меню» (бургер);
+   - таблицы с классом cards становятся карточками: строка = карточка, подпись колонки — из data-label;
+   - остальные таблицы и вкладки прокручиваются вбок внутри себя, страница — нет */
+.menu-toggle { display: none; }
+@media (max-width: 720px) {
+  .header { gap: 8px 12px; }
+  .menu-toggle { display: inline-flex; margin-left: auto; order: 2; font-size: 18px; }
+  .header nav, .header .user { display: none; width: 100%; order: 3; }
+  .header.open nav { display: flex; flex-direction: column; gap: 0; }
+  .header.open nav a { padding: 10px 4px; border-top: 1px solid var(--line); }
+  .header.open .user { display: flex; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
+  .main { padding: 16px 12px 48px; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs button { flex: 0 0 auto; white-space: nowrap; }
+  .row.between { flex-wrap: wrap; }
+  .filters input, .filters select { min-width: 0; flex: 1 1 100%; }
+  .facts { grid-template-columns: 1fr; gap: 2px; }
+  .facts dd { margin-bottom: 8px; }
+  .table-wrap { max-width: 100%; }
+  table.cards thead { display: none; }
+  table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; width: 100%; box-sizing: border-box; }
+  table.cards { background: none; }
+  table.cards tr { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 6px 12px; }
+  table.cards td { position: relative; padding: 6px 0 6px 38%; border: 0; text-align: right; min-height: 1.4em; }
+  table.cards td::before { content: attr(data-label); position: absolute; left: 0; top: 6px; color: var(--muted); }
+  table.cards td.actions { padding-left: 0; }
+  table.cards td.actions::before { content: none; }
+  .btn { min-height: 40px; } /* палец больше курсора: кнопки повыше */
+  .card { min-width: 0; overflow-wrap: anywhere; }
+  .card table:not(.cards) { display: block; overflow-x: auto; }
+  .bars { overflow-x: auto; }
+  .bar-col { min-width: 22px; }
+  input, select, textarea { max-width: 100%; box-sizing: border-box; }
+  input[type="file"] { width: 100%; }
+}

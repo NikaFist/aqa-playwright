@@ -11,7 +11,7 @@ TEMY = os.path.join(ROOT, "temy")
 OUT = os.path.join(ROOT, "_iphone")
 ACCENT = "#0f766e"
 # слой курса по номеру темы (для подписи в тренажёре)
-LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (21, "слой 5")]
+LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (22, "слой 5"), (23, "слой 4"), (24, "слой 4"), (25, "слой 4")]
 
 
 
@@ -50,6 +50,36 @@ for folder in sorted(os.listdir(TEMY)):
             cards.append({"id": f"{folder}#{i}", "t": folder, "q": plain(q), "a": plain(a)})
 
 
+# практические задания: «## Задание N» и «## 🏥 На большом приложении» из Практика.md
+tasks = []
+for t in theory:
+    prac = next((f["md"] for f in t["files"] if f["name"] == "Практика"), None)
+    if not prac:
+        continue
+    parts = re.split(r"(?m)^## ", prac)
+    intro = re.sub(r"(?m)^# .*\n", "", parts[0]).strip()
+    for sec in parts[1:]:
+        title, _, body = sec.partition("\n")
+        if not (title.startswith("Задание") or title.startswith("🏥")):
+            continue
+        hints, sol = [], []
+        for summ, inner in re.findall(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", body, re.S):
+            (sol if re.search(r"Решение|Пример|Разбор", summ) else hints).append(inner.strip())
+        body = re.sub(r"<details>.*?</details>", "", body, flags=re.S).strip()
+        tasks.append({"id": f"{t['t'][:2]}/{title.strip()}", "topic": t["t"], "title": title.strip(),
+                      "intro": intro, "body": body, "hints": hints, "solution": "\n\n".join(sol)})
+
+MEDBOOK = os.path.join(ROOT, "medbook")
+APP = {"pw": "1.61",
+       "readme": open(os.path.join(MEDBOOK, "README.md"), encoding="utf-8").read(),
+       "openapi": open(os.path.join(MEDBOOK, "server", "openapi.yaml"), encoding="utf-8").read()}
+
+
+def js(data):
+    """JSON внутрь <script>: без </script> в тексте."""
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
 def head(title):
     return f"""<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
@@ -76,7 +106,7 @@ NAV_CSS = """<style>
 
 
 def nav(current):
-    links = [("theory.html", "📖 Темы"), ("./", "🎯 Тренажёр")]
+    links = [("theory.html", "📖 Темы"), ("./", "🎯 Вопросы"), ("practice.html", "🛠 Практика")]
     return '<nav class="appnav">' + "".join(
         f'<a href="{href}"{" aria-current=page" if href == current else ""}>{label}</a>' for href, label in links) + "</nav>\n"
 
@@ -103,7 +133,7 @@ MANIFEST = {
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
 SW = """const CACHE = "aqa";
-const FILES = ["./", "theory.html", "theory.json", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+const FILES = ["./", "theory.html", "practice.html", "theory.json", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting() });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
@@ -133,10 +163,14 @@ os.makedirs(OUT)
 write("index.html", head("Тренажёр автоматизации") + NAV_CSS + "</head><body>\n" + nav("./") + page + "\n</body></html>\n")
 write("theory.html", head("Автоматизация: темы") + UNLOCK + STYLE + "\n" + NAV_CSS + "</head><body>\n"
       + nav("theory.html") + THEORY_PAGE.replace("__MARKED__", marked) + "\n</body></html>\n")
+practice = open(os.path.join(ROOT, "_практика-шаблон.html"), encoding="utf-8").read()
+practice = practice.replace("__TASKS__", js(tasks)).replace("__APP__", js(APP)).replace("__MARKED__", marked)
+write("practice.html", head("Автоматизация: практика") + STYLE + "\n" + NAV_CSS + "</head><body>\n"
+      + nav("practice.html") + practice + "\n</body></html>\n")
 write("theory.json", json.dumps({"topics": theory, "paths": {}, "images": {}}, ensure_ascii=False))
 write("manifest.webmanifest", json.dumps(MANIFEST, ensure_ascii=False, indent=1))
 write("sw.js", SW)
 icon(180, os.path.join(OUT, "icon-180.png"))
 icon(512, os.path.join(OUT, "icon-512.png"))
 size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) / 1e6
-print(f"Готово: {OUT} ({size:.1f} МБ, {len(theory)} тем, {len(cards)} вопросов)")
+print(f"Готово: {OUT} ({size:.1f} МБ, {len(theory)} тем, {len(cards)} вопросов, {len(tasks)} заданий практики)")

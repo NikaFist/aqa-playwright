@@ -12,7 +12,7 @@ export const db = new DatabaseSync(path.join(DATA_DIR, "medbook.db"));
 db.exec("PRAGMA foreign_keys = ON");
 
 // Версия схемы. Поменялась структура таблиц → при запуске база пересоздаётся (см. server/index.ts)
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 4;
 
 // Роли:
 //   patient — пациент; nurse — медсестра (снимает и загружает ЭКГ);
@@ -34,6 +34,7 @@ export function createTables() {
       role          TEXT NOT NULL DEFAULT 'patient' CHECK (role IN ('patient', 'nurse', 'doctor', 'head', 'admin')),
       blocked       INTEGER NOT NULL DEFAULT 0,
       avatar        TEXT,
+      totp_secret   TEXT,                   -- секрет для входа в два шага (2FA); NULL — 2FA выключена
       created_at    TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS doctors (
@@ -55,8 +56,59 @@ export function createTables() {
       time       TEXT NOT NULL,             -- 09:30
       reason     TEXT NOT NULL,
       sms        INTEGER NOT NULL DEFAULT 0,
+      sms_status TEXT,                      -- queued, sent, failed — как дела у SMS-подтверждения
       status     TEXT NOT NULL DEFAULT 'booked' CHECK (status IN ('booked', 'cancelled', 'done')),
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    -- ===== Интеграции (тема 24) =====
+    -- Очередь фоновых задач: письма и SMS уходят не сразу, а через воркер (server/jobs.ts)
+    CREATE TABLE IF NOT EXISTS jobs (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      type        TEXT NOT NULL,             -- email, sms
+      payload     TEXT NOT NULL,             -- JSON: кому, что
+      ref         TEXT,                      -- к чему относится: appointment:12
+      status      TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'done', 'failed')),
+      attempts    INTEGER NOT NULL DEFAULT 0,
+      last_error  TEXT,
+      run_at      TEXT NOT NULL,             -- не раньше этого времени (ISO)
+      created_at  TEXT NOT NULL,
+      done_at     TEXT
+    );
+    -- Оплата приёма через внешнего провайдера PayDemo (server/integrations/paydemo.ts)
+    CREATE TABLE IF NOT EXISTS payments (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      appointment_id INTEGER NOT NULL REFERENCES appointments(id),
+      session_id     TEXT NOT NULL UNIQUE,   -- номер сессии у провайдера
+      amount         INTEGER NOT NULL,       -- BYN
+      status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed')),
+      error          TEXT,
+      created_at     TEXT NOT NULL,
+      updated_at     TEXT NOT NULL
+    );
+    -- Обработанные события вебхуков: повтор того же события не должен оплатить дважды
+    CREATE TABLE IF NOT EXISTS webhook_events (
+      event_id    TEXT PRIMARY KEY,
+      received_at TEXT NOT NULL
+    );
+    -- Ссылки «Забыли пароль?»: одноразовые, живут 30 минут
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token      TEXT PRIMARY KEY,
+      user_id    INTEGER NOT NULL REFERENCES users(id),
+      expires_at TEXT NOT NULL,
+      used       INTEGER NOT NULL DEFAULT 0
+    );
+    -- Результаты анализов, пришедшие из лаборатории через Kafka (топик lab.results)
+    CREATE TABLE IF NOT EXISTS lab_results (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      patient_id  INTEGER NOT NULL REFERENCES patients(id),
+      external_id TEXT NOT NULL UNIQUE,      -- id результата в лаборатории (повтор сообщения не задвоит)
+      test        TEXT NOT NULL,             -- название анализа
+      value       REAL NOT NULL,
+      unit        TEXT NOT NULL,
+      flag        TEXT CHECK (flag IN ('low', 'normal', 'high')),
+      taken_at    TEXT NOT NULL,
+      received_at TEXT NOT NULL
     );
 
     -- ===== Кардио-отделение =====
@@ -167,11 +219,12 @@ export function createTables() {
       created_at TEXT NOT NULL
     );
   `);
-  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
 
 export function dropTables() {
   db.exec(`
+    DROP TABLE IF EXISTS jobs; DROP TABLE IF EXISTS webhook_events; DROP TABLE IF EXISTS lab_results;
+    DROP TABLE IF EXISTS password_resets; DROP TABLE IF EXISTS payments;
     DROP TABLE IF EXISTS audit; DROP TABLE IF EXISTS notifications;
     DROP TABLE IF EXISTS conclusion_versions; DROP TABLE IF EXISTS conclusions;
     DROP TABLE IF EXISTS markers; DROP TABLE IF EXISTS ai_findings; DROP TABLE IF EXISTS studies;
@@ -184,7 +237,7 @@ export const schemaVersion = () => (db.prepare("PRAGMA user_version").get() as {
 // Типы строк из базы
 export type User = {
   id: number; email: string; password_hash: string; name: string; phone: string | null;
-  role: Role; blocked: number; avatar: string | null; created_at: string;
+  role: Role; blocked: number; avatar: string | null; totp_secret: string | null; created_at: string;
 };
 export type Doctor = {
   id: number; name: string; specialty: string; experience: number; rating: number;
@@ -192,7 +245,7 @@ export type Doctor = {
 };
 export type Appointment = {
   id: number; user_id: number; doctor_id: number; date: string; time: string;
-  reason: string; sms: number; status: "booked" | "cancelled" | "done"; created_at: string;
+  reason: string; sms: number; sms_status: string | null; status: "booked" | "cancelled" | "done"; created_at: string;
 };
 export type Patient = {
   id: number; mrn: string; full_name: string; birth_date: string | null; sex: "M" | "F" | null;
@@ -220,7 +273,11 @@ export type Conclusion = {
 };
 
 // Что про пользователя можно отдавать наружу (без хэша пароля!)
+// ecgStaff — сотрудник кардио-отделения (медсестра, кардиолог, заведующая, админ): ему доступен модуль ЭКГ
 export function publicUser(u: User) {
+  const cardiologist = u.role === "doctor" &&
+    !!db.prepare("SELECT id FROM doctors WHERE user_id = ? AND specialty = 'Кардиолог'").get(u.id);
   return { id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role,
-           blocked: !!u.blocked, avatar: u.avatar, createdAt: u.created_at };
+           blocked: !!u.blocked, avatar: u.avatar, createdAt: u.created_at, twoFactor: !!u.totp_secret,
+           ecgStaff: cardiologist || ["nurse", "head", "admin"].includes(u.role) };
 }
