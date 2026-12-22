@@ -1,0 +1,21 @@
+# зависимости и результаты
+node_modules/
+dist/
+test-results/
+playwright-report/
+playwright/.auth/
+.env
+
+# база MedBook создаётся при запуске
+medbook/data/
+
+# сборка для iPhone
+_iphone/
+
+# спойлеры — только локально
+СПОЙЛЕРЫ/
+moi-testy/_spoiler-proverka/
+
+# личное: правила для Claude и прогресс
+CLAUDE.md
+progress.md

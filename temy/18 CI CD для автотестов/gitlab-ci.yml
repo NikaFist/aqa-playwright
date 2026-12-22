@@ -1,0 +1,73 @@
+# GitLab CI: автотесты MedBook.
+# Куда положить: <корень репозитория>/.gitlab-ci.yml
+# Структура репозитория та же: medbook/ и moi-testy/ рядом.
+
+stages:
+  - test
+
+variables:
+  # Кэш npm и браузеров внутри папки проекта — так GitLab может их кэшировать
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  PLAYWRIGHT_BROWSERS_PATH: "$CI_PROJECT_DIR/.cache/ms-playwright"
+  PLAYWRIGHT_JUNIT_OUTPUT_FILE: "test-results/junit.xml"
+  PLAYWRIGHT_HTML_OPEN: "never"
+  BUGS: "0" # при ручном запуске (Run pipeline) можно поменять на "1"
+  # JWT_SECRET, ADMIN_PASSWORD — НЕ здесь, а в
+  # Settings → CI/CD → Variables (Masked). Они придут в job сами.
+
+# Общий шаблон. Точка в начале имени — это не job, а заготовка
+.e2e-base:
+  stage: test
+  image: node:24-bookworm
+  timeout: 30 minutes
+  cache:
+    key:
+      files:
+        - moi-testy/package-lock.json
+    paths:
+      - .npm/
+      - .cache/ms-playwright/
+  before_script:
+    - cd medbook && npm ci && cd ..
+    - cd moi-testy && npm ci
+    # Браузер берётся из кэша, системные библиотеки ставятся каждый раз
+    - npx playwright install --with-deps chromium
+  artifacts:
+    when: always # и при падении — тогда отчёт нужнее всего
+    expire_in: 14 days
+    paths:
+      - moi-testy/playwright-report/
+      - moi-testy/test-results/
+    reports:
+      junit: moi-testy/test-results/junit.xml # вкладка Tests в пайплайне и MR
+
+# Основной прогон: MR, main, расписание, ручной запуск
+e2e:
+  extends: .e2e-base
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - npx playwright test --reporter=list,html,junit
+
+# Пример шардирования: те же тесты на 2 машинах параллельно.
+# Запускается только вручную (кнопка ▶ у job в пайплайне).
+e2e-shards:
+  extends: .e2e-base
+  parallel: 2
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true
+  script:
+    # CI_NODE_INDEX = 1 или 2, CI_NODE_TOTAL = 2
+    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --reporter=list,junit
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - moi-testy/test-results/
+    reports:
+      junit: moi-testy/test-results/junit.xml

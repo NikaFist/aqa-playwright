@@ -1,0 +1,48 @@
+{
+  "name": "medbook",
+  "version": "1.0.0",
+  "description": "Учебное приложение для практики автоматизации тестирования",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"tsx watch server/index.ts\" \"vite\"",
+    "dev:bugs": "cross-env-shell BUGS=1 npm run dev",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "start": "cross-env NODE_ENV=production ENABLE_TEST_API=1 node dist/server/index.js",
+    "start:bugs": "cross-env NODE_ENV=production ENABLE_TEST_API=1 BUGS=1 node dist/server/index.js",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "reset": "curl -sf -X POST http://localhost:3000/api/test/reset && echo База сброшена || echo Не получилось: сервер не запущен или тестовое API выключено"
+  },
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/swagger-ui-express": "^4.1.8",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3"
+  },
+  "allowScripts": {
+    "@scarf/scarf": false,
+    "esbuild@0.28.2": true
+  },
+  "private": true
+}

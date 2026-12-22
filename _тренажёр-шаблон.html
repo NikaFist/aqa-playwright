@@ -1,0 +1,507 @@
+<title>Тренажёр автоматизации</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: одна колонка как переговорка — реплика интервьюера сверху, мой ответ снизу, журнал сессии в конце */
+:root {
+  --bg: #eef2f0; --surface: #ffffff; --ink: #16201c; --mute: #5b6a64; --line: #d6dfdb; --chip: #e2ebe7;
+  --accent: #0e6a5a; --accent-ink: #ffffff; --hint: #a85a0c; --hint-bg: #fbf1e3;
+  --good: #1a7a3c; --bad: #b42323;
+  --display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --body: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1513; --surface: #17201d; --ink: #e4ebe8; --mute: #94a49e; --line: #2a3632; --chip: #1f2b27;
+  --accent: #46b89e; --accent-ink: #062019; --hint: #f0a54e; --hint-bg: #2b2114;
+  --good: #5ccf85; --bad: #f37b7b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1513; --surface: #17201d; --ink: #e4ebe8; --mute: #94a49e; --line: #2a3632; --chip: #1f2b27;
+  --accent: #46b89e; --accent-ink: #062019; --hint: #f0a54e; --hint-bg: #2b2114;
+  --good: #5ccf85; --bad: #f37b7b; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 17px/1.5 var(--body) }
+.wrap { max-width: 720px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px }
+h1 { font: 700 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em }
+.mute { color: var(--mute); font-size: 14px }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+select, button, textarea { font: inherit; color: var(--ink) }
+select { flex: 1 1 220px; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface) }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface) }
+.seg button { border: 0; background: none; padding: 10px 14px; cursor: pointer; font-weight: 600 }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink) }
+button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.btn { padding: 11px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500 }
+.btn.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.btn:disabled { opacity: .5; cursor: default }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--mute) }
+
+.room { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.chip { background: var(--chip); border-radius: 999px; padding: 3px 10px; font-size: 13px; color: var(--mute) }
+.chip.band { font-weight: 600; color: var(--accent) }
+.dots { margin-left: auto; font-size: 13px; color: var(--mute); display: inline-flex; gap: 4px; align-items: center }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--hint); display: inline-block }
+.dots i.on { background: var(--hint) }
+.q { font: 500 21px/1.35 var(--display); text-wrap: balance; margin: 0 }
+.talk { display: flex; flex-direction: column; gap: 10px }
+.msg { padding: 10px 14px; border-radius: 14px; max-width: 92%; white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere }
+.msg.me { align-self: flex-end; background: var(--chip) }
+.msg.ai { align-self: flex-start; border: 1px solid var(--line) }
+.msg.ai.hint { background: var(--hint-bg); border-color: transparent }
+.msg.ai.hint::before { content: "Наводящий вопрос"; display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--hint); font-weight: 600; margin-bottom: 2px }
+.msg.ai.hint.en::before { content: "Hint" }
+.thinking { color: var(--mute); font-size: 15px }
+
+.answer { display: flex; flex-direction: column; gap: 10px }
+textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg) }
+.row { display: flex; gap: 8px; flex-wrap: wrap }
+.row .btn { flex: 1 1 auto }
+.tip { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--mute); background: var(--chip); border-radius: 10px; padding: 8px 12px }
+
+.result { border-top: 1px dashed var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px }
+.result h3 { margin: 0; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) }
+.result p { margin: 2px 0 0; white-space: pre-wrap }
+.verdict { font-weight: 600 }
+.verdict.self { color: var(--good) } .verdict.hint { color: var(--hint) } .verdict.miss { color: var(--bad) }
+details summary { cursor: pointer; color: var(--accent); font-weight: 500 }
+details p { white-space: pre-wrap; margin: 8px 0 0; font-size: 15px }
+
+.log { display: flex; flex-direction: column; gap: 6px }
+.log h2 { font: 600 15px var(--body); margin: 0 }
+.log ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; font-size: 15px }
+.log .self { color: var(--good) } .log .hint { color: var(--hint) } .log .miss { color: var(--bad) }
+.stat { font-variant-numeric: tabular-nums }
+.key { font-size: 15px }
+.key .row { margin-top: 8px }
+.key input { flex: 1 1 200px; min-width: 0; font: inherit; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface) }
+@media (prefers-reduced-motion: no-preference) { .msg { animation: in .2s ease-out } @keyframes in { from { transform: translateY(4px); opacity: .6 } } }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <h1>Тренажёр: автоматизация</h1>
+    <div class="mute" id="intro">Интервьюер задаёт вопрос и читает его вслух. Отвечай голосом (кнопка «Говорить» или 🎤 на клавиатуре телефона) или текстом. Если ответ неполный или ты ходишь вокруг да около, он задаст наводящий вопрос. Всего подсказок до трёх.</div>
+  </header>
+
+  <div class="bar">
+    <select id="topic" aria-label="Тема"></select>
+    <div class="seg" role="group" aria-label="Язык">
+      <button id="lang-ru" aria-pressed="true">RU</button>
+      <button id="lang-en" aria-pressed="false">EN</button>
+      <button id="lang-mix" aria-pressed="false" title="Каждый вопрос случайно на русском или английском">RU+EN</button>
+    </div>
+    <label class="check"><input type="checkbox" id="voice" checked> <span id="voice-l">Озвучивать</span></label>
+  </div>
+
+  <!-- вне claude.ai и без локального сервера ответы проверяет Gemini по бесплатному ключу; ключ хранится только в этом браузере -->
+  <details class="key" id="key-box" hidden>
+    <summary>Ключ Gemini</summary>
+    <div class="row">
+      <input type="password" id="key" placeholder="AIza…" autocomplete="off" aria-label="Ключ Gemini">
+      <button class="btn" id="key-save">Сохранить</button>
+      <button class="btn" id="key-del">Удалить</button>
+    </div>
+    <p class="mute" id="key-state"></p>
+  </details>
+
+  <section class="room" aria-live="polite">
+    <div class="meta">
+      <span class="chip band" id="band"></span>
+      <span class="chip" id="topic-name"></span>
+      <span class="chip band" id="qlang"></span>
+      <span class="dots" id="dots" title="Наводящие вопросы"></span>
+    </div>
+    <p class="q" id="q"></p>
+    <div class="talk" id="talk"></div>
+
+    <div class="answer" id="answer">
+      <textarea id="text" placeholder="Твой ответ…"></textarea>
+      <div class="row">
+        <button class="btn" id="mic" hidden>🎤 Говорить</button>
+        <button class="btn main" id="send">Ответить</button>
+        <button class="btn" id="dunno">Не знаю</button>
+        <button class="btn" id="repeat">🔊 Повторить</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="giveup">Показать ответ</button>
+        <button class="btn" id="skip">Другой вопрос</button>
+      </div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <div class="verdict" id="verdict"></div>
+      <div id="good-b"><h3 id="good-h">Что было хорошо</h3><p id="good"></p></div>
+      <div id="miss-b"><h3 id="miss-h">Чего не хватило</h3><p id="missing"></p></div>
+      <div id="model-b"><h3 id="model-h">Коротко правильный ответ</h3><p id="model"></p></div>
+      <div id="eng-b" hidden><h3>English</h3><p id="eng"></p></div>
+      <details><summary id="ref-s">Эталон из моих файлов</summary><p id="ref"></p></details>
+      <div class="row" id="grade" hidden>
+        <button class="btn" data-g="self">✓ Знала</button>
+        <button class="btn" data-g="hint">≈ Частично</button>
+        <button class="btn" data-g="miss">✗ Не знала</button>
+      </div>
+      <div class="row"><button class="btn main" id="next">Следующий вопрос</button></div>
+    </div>
+  </section>
+
+  <section class="log">
+    <h2 id="log-h">Эта тренировка</h2>
+    <div class="mute stat" id="stat"></div>
+    <ol id="log"></ol>
+  </section>
+</div>
+
+<script>
+let CARDS = __CARDS__, TOPICS = __TOPICS__;
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const POSITION = "Middle QA Automation (Playwright + TypeScript)";
+const MAX_HINTS = 3;
+const PRIORITY = [];
+const $ = id => document.getElementById(id);
+
+// ---- состояние ----
+let lang = "ru", mode = "ru", qlang = "ru", cur = null, hints = 0, turns = [], busy = false, ctl = null, opening = "";
+let sample = null, sampleChecked = false;
+let mem = {}; try { mem = JSON.parse(localStorage.getItem("trainer") || "{}") } catch (e) {}
+const save = () => { try { localStorage.setItem("trainer", JSON.stringify(mem)) } catch (e) {} };
+const session = [];
+
+const T = {
+  ru: { send: "Ответить", dunno: "Не знаю", repeat: "🔊 Повторить", giveup: "Показать ответ", skip: "Другой вопрос", next: "Следующий вопрос",
+        voice: "Озвучивать", good: "Что было хорошо", miss: "Чего не хватило", model: "Коротко правильный ответ", ref: "Эталон из моих файлов",
+        log: "Эта тренировка", ph: "Твой ответ…", think: "Интервьюер думает…", dunnoMsg: "Не знаю",
+        self: "Ответила сама", hint: "Вспомнила с подсказкой", miss_: "Не вспомнила — вернётся позже",
+        empty: "Скажи или напиши ответ, потом нажми «Ответить».",
+        noClaude: "Здесь интервьюер не может подключиться к Claude. Открой страницу в claude.ai или в приложении Claude. Пока можно тренироваться с эталоном: «Показать ответ».",
+        noMic: "На странице claude.ai микрофон недоступен. Чтобы говорить с компьютера, запусти python3 _тренажёр-сервер.py и открой в Chrome http://localhost:8765. На телефоне нажми 🎤 на клавиатуре.",
+        err: "Не получилось получить ответ. Попробуй ещё раз.", limit: "Слишком много запросов подряд. Подожди минуту и попробуй снова.",
+        badKey: "Gemini не принял ключ. Проверь его в блоке «Ключ Gemini» вверху.",
+        region: "Google не даёт Gemini API из страны, где ты сейчас по интернету. Можно попробовать с VPN или тренироваться без ключа.",
+        phoneMic: "Чтобы отвечать голосом, нажми 🎤 на клавиатуре и диктуй в поле ответа.",
+        selfCheck: "Сравни со своим ответом и отметь, как получилось",
+        all: n => `Все темы (${n})`, prio: n => `❓ Проверят точно: 12, 13, 23, 32 (${n})`,
+        stat: (a, s, h, m) => `Вопросов: ${a} · сама: ${s} · с подсказкой: ${h} · не вспомнила: ${m}` },
+  en: { send: "Answer", dunno: "I don't know", repeat: "🔊 Repeat", giveup: "Show answer", skip: "Another question", next: "Next question",
+        voice: "Read aloud", good: "What was good", miss: "What was missing", model: "Short correct answer", ref: "Reference from my notes (RU)",
+        log: "This session", ph: "Your answer…", think: "Interviewer is thinking…", dunnoMsg: "I don't know",
+        self: "Answered on my own", hint: "Remembered with a hint", miss_: "Didn't remember — will come back",
+        empty: "Say or type your answer, then press “Answer”.",
+        noClaude: "The interviewer can't reach Claude here. Open the page in claude.ai or the Claude app.",
+        noMic: "The microphone is not available on this page. On the phone, tap 🎤 on the keyboard and dictate into the answer box.",
+        err: "Couldn't get an answer. Try again.", limit: "Too many requests in a row. Wait a minute and try again.",
+        badKey: "Gemini didn't accept the key. Check it in the “Ключ Gemini” block at the top.",
+        region: "Google doesn't offer the Gemini API in the country you appear to be in. Try a VPN or practise without the key.",
+        phoneMic: "To answer by voice, tap 🎤 on the keyboard and dictate into the answer box.",
+        selfCheck: "Compare with your answer and mark how it went",
+        all: n => `All topics (${n})`, prio: n => `❓ Will be checked: 12, 13, 23, 32 (${n})`,
+        stat: (a, s, h, m) => `Questions: ${a} · on my own: ${s} · with a hint: ${h} · missed: ${m}` },
+};
+const t = () => T[lang];
+
+// ---- темы ----
+const sel = $("topic");
+function fillTopics() {
+  const v = sel.value;
+  const prio = CARDS.filter(c => PRIORITY.some(p => c.t.startsWith(p))).length;
+  sel.innerHTML = `<option value="">${t().all(CARDS.length)}</option>` +
+    TOPICS.map(x => `<option value="${x.t.replace(/"/g, "&quot;")}">${x.t} · ${x.b}</option>`).join("");
+  sel.value = v;
+}
+const pool = () => CARDS.filter(c => !sel.value || (sel.value === "?" ? PRIORITY.some(p => c.t.startsWith(p)) : c.t === sel.value));
+
+// следующий вопрос: сначала новые и те, что не вспомнила; ответы «сама» — реже
+function pick() {
+  const p = pool().filter(c => c !== cur);
+  const weight = c => ({ self: 1, hint: 4, miss: 6 }[mem[c.id]] || 5);
+  let r = Math.random() * p.reduce((s, c) => s + weight(c), 0);
+  for (const c of p) { r -= weight(c); if (r <= 0) return c }
+  return p[0];
+}
+
+// ---- голос ----
+let voices = [];
+const loadVoices = () => { voices = speechSynthesis.getVoices() };
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices }
+function speak(text) {
+  if (!$("voice").checked || !("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = qlang === "ru" ? "ru-RU" : "en-US";
+  const v = voices.find(v => v.lang.replace("_", "-").startsWith(u.lang)) || voices.find(v => v.lang.startsWith(qlang));
+  if (v) u.voice = v;
+  u.rate = 1;
+  speechSynthesis.speak(u);
+}
+
+// микрофон: в окне claude.ai обычно запрещён, тогда подсказываем диктовку с клавиатуры
+const micTip = () => window.claude || ["localhost", "127.0.0.1"].includes(location.hostname) ? t().noMic : t().phoneMic;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// «Говорить» → диктуешь → «Готово» останавливает запись и сразу отправляет ответ
+let rec = null, sendAfter = false;
+if (SR) $("mic").hidden = false; else showTip(micTip());
+$("mic").onclick = () => {
+  if (rec) { sendAfter = true; rec.stop(); return }
+  try {
+    rec = new SR(); rec.lang = qlang === "ru" ? "ru-RU" : "en-US"; rec.interimResults = true; rec.continuous = true;
+    const base = $("text").value ? $("text").value.trimEnd() + " " : "";
+    sendAfter = false;
+    rec.onresult = e => { $("text").value = base + Array.from(e.results).map(r => r[0].transcript).join(" ") };
+    rec.onerror = e => {
+      if (!LOCAL) { $("mic").hidden = true; showTip(micTip()); return }
+      showTip({
+        "not-allowed": "Chrome не дал доступ к микрофону. Нажми значок слева от адреса localhost:8765 → Микрофон → Разрешить, потом обнови страницу.",
+        "service-not-allowed": "Chrome не дал доступ к микрофону. Нажми значок слева от адреса localhost:8765 → Микрофон → Разрешить, потом обнови страницу.",
+        "audio-capture": "Chrome не видит микрофон. Проверь, что гарнитура выбрана в chrome://settings/content/microphone.",
+        "network": "Распознавание речи в Chrome работает через интернет, а сейчас оно не отвечает. Проверь интернет или VPN и попробуй ещё раз.",
+        "no-speech": "Не услышал речь. Проверь, что выбран микрофон гарнитуры, и попробуй ещё раз.",
+      }[e.error] || "Микрофон не сработал: " + e.error);
+    };
+    rec.onend = () => { rec = null; $("mic").textContent = "🎤 Говорить"; if (sendAfter) $("send").click() };
+    speechSynthesis?.cancel(); rec.start(); $("mic").textContent = "⏹ Готово, отправить";
+  } catch (e) { rec = null; $("mic").hidden = true; showTip(micTip()) }
+};
+
+function showTip(text) { $("tip").textContent = text; $("tip").hidden = !text }
+
+// ---- Claude ----
+async function getSample() {
+  if (!sampleChecked) { sampleChecked = true; sample = window.claude ? await window.claude.use("sample") : LOCAL ? localSample : geminiKey() ? geminiSample : null }
+  return sample;
+}
+
+// ---- Gemini: на телефоне без Claude ----
+const geminiKey = () => { try { return localStorage.getItem("gemini-key") || "" } catch (e) { return "" } };
+// модели по очереди: если одна недоступна на бесплатном тарифе или перегружена — следующая; рабочую запоминаем
+const geminiSample = {
+  async json(prompt, opts = {}) {
+    let saved = ""; try { saved = localStorage.getItem("gemini-model") || "" } catch (e) {}
+    let last;
+    for (const model of [...new Set([saved, ...GEMINI_MODELS].filter(Boolean))]) {
+      let res;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST", signal: opts.signal,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
+        });
+      } catch (e) {
+        if (e.name === "AbortError") throw { code: "cancelled" };
+        throw { code: "upstream_error", detail: "Нет связи с Gemini: " + e.message };
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+        try { localStorage.setItem("gemini-model", model) } catch (e) {}
+        try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) }
+        catch (e) { throw { code: "invalid_json", detail: `${model}: ответ не JSON (${data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || text.slice(0, 100)})` } }
+      }
+      let msg = ""; try { msg = (await res.json()).error?.message || "" } catch (e) {}
+      last = { status: res.status, detail: `${model}: ${res.status} ${msg}`.trim() };
+      if (res.status === 401 || /api key/i.test(msg)) throw { code: "bad_key", detail: last.detail };
+      if (/location is not supported/i.test(msg)) throw { code: "region", detail: last.detail };
+    }
+    throw { code: last.status === 429 ? "rate_limited" : "upstream_error", detail: last.detail };
+  },
+};
+function drawKey() {
+  $("key-box").hidden = !!window.claude || LOCAL;
+  $("key-state").textContent = geminiKey()
+    ? "Ключ сохранён на этом устройстве. Ответы проверяет Gemini, нужен интернет."
+    : "Без ключа: отвечаешь, открываешь эталон и сама отмечаешь, как получилось.";
+  $("key").value = "";
+}
+$("key-save").onclick = () => {
+  const v = $("key").value.trim(); if (!v) return;
+  try { localStorage.setItem("gemini-key", v) } catch (e) {}
+  sampleChecked = false; drawKey(); $("key-box").open = false;
+};
+$("key-del").onclick = () => { try { localStorage.removeItem("gemini-key") } catch (e) {} sampleChecked = false; drawKey() };
+
+// на компьютере страницу отдаёт _тренажёр-сервер.py, а отвечает Claude Code
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const localSample = {
+  async json(prompt, opts = {}) {
+    let res;
+    try {
+      res = await fetch("/ask", { method: "POST", body: JSON.stringify({ prompt }), signal: opts.signal });
+    } catch (e) { throw { code: e.name === "AbortError" ? "cancelled" : "upstream_error" } }
+    if (!res.ok) throw { code: "upstream_error" };
+    const text = await res.text();
+    try { return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) }
+    catch (e) { throw { code: "invalid_json", text } }
+  },
+};
+
+function rules() {
+  const talk = turns.map(x => (x.who === "ai" ? "Интервьюер: " : "Кандидат: ") + x.text).join("\n");
+  const L = qlang === "ru"
+    ? "Говори по-русски, на «ты», просто."
+    : "Speak simple, clear English (the candidate's level is about B2). Address the candidate as you. Evaluate the CONTENT, not the grammar, but in the field \"english\" give 1–2 short corrections of the candidate's phrasing when done (or empty if it was fine).";
+  return `Ты — доброжелательный интервьюер. Идёт тренировка перед собеседованием на позицию ${POSITION}. ${L}
+Твою реплику озвучит синтезатор речи: без списков, markdown и эмодзи, 1–3 коротких предложения.
+
+Тема: ${cur.t}
+Вопрос: ${cur.q}
+Эталонный ответ (кандидат его не видит; не пересказывай его, пока вопрос не закрыт):
+${cur.a}
+
+Разговор по этому вопросу:
+${talk}
+
+Наводящих вопросов уже задано: ${hints} из ${MAX_HINTS}.
+
+Что делать с последней репликой кандидата:
+1. Сравни ответ с эталоном по смыслу, а не по словам. Свои слова и свои примеры — это хорошо.
+2. Главное сказано — закрой вопрос: done=true, коротко похвали, назови одну вещь, которую стоило добавить.
+3. Ответ частичный или кандидат ходит вокруг да около (общие слова, нет терминов, нет конкретики или примера) — не говори ответ. Задай ОДИН наводящий вопрос к самому важному недостающему пункту. Чем больше подсказок уже было, тем ближе к ответу: 1-я — направление или контекст («с чем это связано…», «вспомни, как это было на проекте»), 2-я — бытовая аналогия или выбор из двух вариантов, 3-я — почти ответ: начало термина или первая половина определения.
+4. Кандидат говорит «не знаю», молчит или просит подсказку — начни с простого: бытовой пример или более лёгкий соседний вопрос, от которого можно дойти до ответа. Это тоже подсказка.
+5. Подсказок уже ${MAX_HINTS}, а главного всё ещё нет — закрой вопрос: done=true.
+6. Кандидат задаёт встречный вопрос — коротко ответь и верни к исходному вопросу (hint=false).
+7. Вопрос про опыт, или в эталоне есть пример с проекта, а кандидат говорит только теорию — попроси конкретный случай из своей работы (это подсказка).
+8. Если done=true, в "say" коротко подведи итог вслух.
+
+Ответь только JSON, без другого текста:
+{"verdict":"full|partial|off|dontknow","say":"реплика вслух","hint":true,"done":false,"good":"что было хорошо (если done)","missing":"чего не хватило (если done; пусто, если всё сказано)","model":"короткий правильный ответ 2–4 предложения (если done)","english":""}`;
+}
+
+async function ask(userText) {
+  const s = await getSample();
+  if (!s) {
+    if (window.claude) { showTip(t().noClaude); return }
+    turns.push({ who: "me", text: userText }); drawTalk(); finish(null, null); return;
+  }
+  turns.push({ who: "me", text: userText }); drawTalk();
+  setBusy(true);
+  ctl = new AbortController();
+  try {
+    const r = await s.json(rules(), { modelTier: "quick", cache: false, signal: ctl.signal });
+    if (!r || typeof r.say !== "string") throw { code: "invalid_json" };
+    if (r.hint && !r.done) hints = Math.min(hints + 1, MAX_HINTS);
+    turns.push({ who: "ai", text: r.say, hint: !!r.hint && !r.done });
+    drawTalk(); speak(r.say);
+    if (r.done) finish(r.verdict === "full" ? (hints ? "hint" : "self") : "miss", r);
+  } catch (e) {
+    turns.pop(); drawTalk(); $("text").value = userText;
+    if (e.code === "cancelled") {}
+    else if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled"].includes(e.code)) showTip(t().noClaude);
+    else {
+      const msg = { rate_limited: t().limit, bad_key: t().badKey, region: t().region }[e.code] || t().err;
+      showTip(msg + (e.detail ? "\n\nОтвет Google: " + e.detail : ""));
+    }
+  } finally { setBusy(false) }
+}
+
+// в режиме EN вопрос переводит Claude, по-русски показываем как есть
+async function openQuestion() {
+  opening = cur.q;
+  if (qlang === "en") {
+    const s = await getSample();
+    if (s) {
+      setBusy(true); $("q").textContent = "…";
+      try {
+        const r = await s.json(`Translate this QA interview question into simple natural English, as an interviewer would ask it. Keep standard terms (QA, ISO, CI/CD…). Reply only JSON {"q":"..."}.\n\n${cur.q}`, { modelTier: "quick" });
+        if (r && r.q) opening = String(r.q);
+      } catch (e) { if (e.code === "not_granted") showTip(t().noClaude) }
+      finally { setBusy(false) }
+    }
+  }
+  $("q").textContent = opening; speak(opening);
+}
+
+// ---- экран ----
+function setBusy(b) {
+  busy = b;
+  for (const id of ["send", "dunno", "giveup", "skip"]) $(id).disabled = b;
+  const th = document.querySelector(".thinking");
+  if (b && !th) { const d = document.createElement("div"); d.className = "thinking"; d.textContent = t().think; $("talk").append(d) }
+  if (!b && th) th.remove();
+}
+function drawTalk() {
+  $("talk").innerHTML = "";
+  for (const x of turns) {
+    const d = document.createElement("div");
+    d.className = "msg " + x.who + (x.hint ? " hint" : "") + (qlang === "en" ? " en" : "");
+    d.textContent = x.text; $("talk").append(d);
+  }
+  $("dots").innerHTML = Array.from({ length: MAX_HINTS }, (_, i) => `<i class="${i < hints ? "on" : ""}"></i>`).join("");
+}
+function start(card) {
+  ctl?.abort(); speechSynthesis?.cancel();
+  cur = card || pick(); hints = 0; turns = [];
+  qlang = mode === "mix" ? (Math.random() < .5 ? "ru" : "en") : mode;
+  $("qlang").textContent = qlang.toUpperCase(); $("qlang").hidden = mode !== "mix";
+  const tp = TOPICS.find(x => x.t === cur.t);
+  $("band").textContent = tp?.b || ""; $("topic-name").textContent = cur.t;
+  $("result").hidden = true; $("answer").hidden = false; $("text").value = "";
+  if (!$("mic").hidden || !SR) showTip(SR ? "" : micTip());
+  drawTalk(); openQuestion();
+}
+// res = null — проверять некому: показываем эталон, оценку ставит она сама кнопками grade
+function finish(res, r) {
+  $("answer").hidden = true; $("result").hidden = false;
+  $("grade").hidden = !!res;
+  grade(res);
+  $("good").textContent = r?.good || ""; $("good-b").hidden = !r?.good;
+  $("missing").textContent = r?.missing || ""; $("miss-b").hidden = !r?.missing;
+  $("model").textContent = r?.model || ""; $("model-b").hidden = !r?.model;
+  $("eng").textContent = r?.english || ""; $("eng-b").hidden = !(qlang === "en" && r?.english);
+  $("ref").textContent = cur.a; $("result").querySelector("details").open = !r;
+}
+function grade(res) {
+  $("verdict").className = "verdict " + (res || "");
+  $("verdict").textContent = res ? { self: t().self, hint: t().hint, miss: t().miss_ }[res] : t().selfCheck;
+  if (!res) return;
+  mem[cur.id] = res; save();
+  session.push({ q: opening, res }); drawLog();
+  $("grade").hidden = true;
+}
+for (const b of $("grade").querySelectorAll("button")) b.onclick = () => grade(b.dataset.g);
+function drawLog() {
+  $("log").innerHTML = "";
+  for (const x of session) {
+    const li = document.createElement("li"); li.className = x.res;
+    li.textContent = x.q + " — " + { self: "✓", hint: "≈", miss: "✗" }[x.res]; $("log").append(li);
+  }
+  const n = k => session.filter(x => x.res === k).length;
+  $("stat").textContent = t().stat(session.length, n("self"), n("hint"), n("miss"));
+}
+function setMode(m) {
+  mode = m; lang = m === "en" ? "en" : "ru"; document.documentElement.lang = lang;
+  for (const k of ["ru", "en", "mix"]) $("lang-" + k).setAttribute("aria-pressed", m === k);
+  for (const id of ["send", "dunno", "repeat", "giveup", "skip", "next"]) $(id).textContent = t()[id];
+  $("voice-l").textContent = t().voice; $("good-h").textContent = t().good; $("miss-h").textContent = t().miss;
+  $("model-h").textContent = t().model; $("ref-s").textContent = t().ref; $("log-h").textContent = t().log;
+  $("text").placeholder = t().ph; fillTopics(); drawLog();
+}
+
+// ---- кнопки ----
+$("send").onclick = () => {
+  const v = $("text").value.trim();
+  if (!v) { showTip(t().empty); return }
+  rec?.stop(); $("text").value = ""; showTip(""); ask(v);
+};
+$("text").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("send").click() };
+$("dunno").onclick = () => ask(T[qlang].dunnoMsg);
+$("repeat").onclick = () => speak(turns.filter(x => x.who === "ai").pop()?.text || opening);
+$("giveup").onclick = () => { ctl?.abort(); finish("miss", null) };
+$("skip").onclick = () => start();
+$("next").onclick = () => start();
+sel.onchange = () => { try { localStorage.setItem("trainer-topic", sel.value) } catch (e) {} start() };
+for (const k of ["ru", "en", "mix"]) $("lang-" + k).onclick = () => { if (mode !== k) { setMode(k); start(cur) } };
+$("voice").onchange = () => { if (!$("voice").checked) speechSynthesis?.cancel() };
+
+function boot() {
+  setMode("ru"); drawKey();
+  try { sel.value = localStorage.getItem("trainer-topic") || "" } catch (e) {}
+  if (sel.selectedIndex < 0) sel.value = "";
+  cur = pick(); hints = 0; $("qlang").hidden = true;
+  $("band").textContent = TOPICS.find(x => x.t === cur.t)?.b || ""; $("topic-name").textContent = cur.t;
+  opening = cur.q; $("q").textContent = opening; drawTalk();
+}
+// в сборке для iPhone вопросы зашифрованы, window.unlock спрашивает пароль и расшифровывает
+if (window.unlock) unlock().then(d => { CARDS = d.cards; TOPICS = d.topics; boot() }); else boot();
+</script>

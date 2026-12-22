@@ -1,0 +1,358 @@
+openapi: 3.0.3
+info:
+  title: MedBook API
+  version: 1.0.0
+  description: |
+    Учебное API клиники. Как войти здесь, в документации:
+    1. Выполни POST /api/auth/login (кнопка «Try it out»).
+    2. Скопируй token из ответа.
+    3. Нажми «Authorize» вверху страницы и вставь токен.
+servers:
+  - url: /
+tags:
+  - name: auth
+  - name: doctors
+  - name: appointments
+  - name: profile
+  - name: admin
+  - name: assistant
+  - name: test
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: Проверьте поля формы }
+        fields:
+          type: object
+          additionalProperties: { type: string }
+          example: { email: Введите корректный email }
+    User:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        email: { type: string, example: anna@medbook.test }
+        name: { type: string, example: Анна Петрова }
+        phone: { type: string, nullable: true, example: "+375291112233" }
+        role: { type: string, enum: [patient, doctor, admin] }
+        blocked: { type: boolean }
+        avatar: { type: string, nullable: true }
+        createdAt: { type: string }
+    Doctor:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Ирина Соколова }
+        specialty: { type: string, example: Терапевт }
+        experience: { type: integer, example: 12 }
+        rating: { type: number, example: 4.8 }
+        price: { type: integer, example: 45 }
+        room: { type: string }
+        about: { type: string }
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer }
+        date: { type: string, example: "2026-12-30" }
+        time: { type: string, example: "10:00" }
+        reason: { type: string }
+        sms: { type: boolean }
+        status: { type: string, enum: [booked, cancelled, done] }
+        doctor:
+          type: object
+          properties: { id: { type: integer }, name: { type: string }, specialty: { type: string } }
+        patient:
+          type: object
+          properties: { id: { type: integer }, name: { type: string } }
+  responses:
+    BadRequest: { description: Ошибка в данных, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: Не вошла или токен истёк, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Нет прав, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Не найдено, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+security:
+  - bearer: []
+paths:
+  /api/health:
+    get:
+      tags: [test]
+      summary: Сервер жив?
+      security: []
+      responses:
+        "200": { description: OK }
+  /api/auth/register:
+    post:
+      tags: [auth]
+      summary: Регистрация пациента
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name, acceptTerms]
+              properties:
+                email: { type: string, example: new@medbook.test }
+                password: { type: string, example: Secret123, description: "минимум 8 символов, буква и цифра" }
+                name: { type: string, example: Новый Пациент }
+                phone: { type: string, example: "+375290000000" }
+                acceptTerms: { type: boolean, example: true }
+      responses:
+        "201": { description: Создан, content: { application/json: { schema: { type: object, properties: { user: { $ref: "#/components/schemas/User" } } } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { description: Email уже занят }
+  /api/auth/login:
+    post:
+      tags: [auth]
+      summary: Вход. Возвращает токен и ставит cookie token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: anna@medbook.test }
+                password: { type: string, example: Anna12345! }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: Пользователь заблокирован }
+        "429": { description: "5 неудачных попыток — вход закрыт на 60 секунд" }
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      summary: Выход (удаляет cookie)
+      responses:
+        "204": { description: OK }
+  /api/auth/me:
+    get:
+      tags: [auth]
+      summary: Кто я
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/doctors:
+    get:
+      tags: [doctors]
+      summary: Список врачей
+      security: []
+      parameters:
+        - { name: search, in: query, schema: { type: string }, description: Часть имени, без учёта регистра }
+        - { name: specialty, in: query, schema: { type: string }, example: Терапевт }
+        - { name: sort, in: query, schema: { type: string, enum: [name, -rating, price, -price, -experience], default: name } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 6, maximum: 50 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Doctor" } }
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  pages: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/doctors/specialties:
+    get:
+      tags: [doctors]
+      summary: Все специальности
+      security: []
+      responses:
+        "200": { description: OK }
+  /api/doctors/{id}:
+    get:
+      tags: [doctors]
+      summary: Один врач
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Doctor" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/doctors/{id}/slots:
+    get:
+      tags: [doctors]
+      summary: Время приёма на дату (отвечает медленно, 0,3–1,5 с)
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: date, in: query, required: true, schema: { type: string, example: "2026-12-30" } }
+      responses:
+        "200": { description: "slots: [{ time, free }]. В выходные — пустой список" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/appointments:
+    get:
+      tags: [appointments]
+      summary: Мои записи (врач — к себе, админ — все)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [upcoming, past, cancelled] } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Appointment" } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [appointments]
+      summary: Записаться к врачу (только пациент)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctorId, date, time, reason]
+              properties:
+                doctorId: { type: integer, example: 3 }
+                date: { type: string, example: "2026-12-30" }
+                time: { type: string, example: "11:00" }
+                reason: { type: string, example: Болит голова по утрам }
+                sms: { type: boolean, example: true }
+      responses:
+        "201": { description: Создана, content: { application/json: { schema: { $ref: "#/components/schemas/Appointment" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Время занято }
+  /api/appointments/summary:
+    get:
+      tags: [appointments]
+      summary: "Сводка для главной: сколько предстоящих записей"
+      responses:
+        "200": { description: "{ upcoming, total }" }
+  /api/appointments/export.csv:
+    get:
+      tags: [appointments]
+      summary: Скачать записи файлом CSV
+      responses:
+        "200": { description: Файл, content: { text/csv: {} } }
+  /api/appointments/{id}/cancel:
+    post:
+      tags: [appointments]
+      summary: Отменить свою запись
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: Уже отменена или завершена }
+  /api/appointments/{id}/complete:
+    post:
+      tags: [appointments]
+      summary: Отметить приём проведённым (только врач)
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/profile:
+    get:
+      tags: [profile]
+      summary: Мой профиль
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+    put:
+      tags: [profile]
+      summary: Изменить имя и телефон
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/profile/avatar:
+    post:
+      tags: [profile]
+      summary: Загрузить аватар (PNG/JPEG, до 1 МБ)
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar: { type: string, format: binary }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { description: Файл больше 1 МБ }
+  /api/profile/password:
+    put:
+      tags: [profile]
+      summary: Сменить пароль
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        "204": { description: OK }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/admin/users:
+    get:
+      tags: [admin]
+      summary: Все пользователи (только админ)
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/admin/users/{id}:
+    patch:
+      tags: [admin]
+      summary: Сменить роль или заблокировать
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [patient, doctor, admin] }
+                blocked: { type: boolean }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/assistant/chat:
+    post:
+      tags: [assistant]
+      summary: ИИ-помощник (имитация LLM, отвечает 0,5–2,5 с)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string, example: Часто болит голова }
+      responses:
+        "200": { description: "{ reply, latencyMs }" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/test/reset:
+    post:
+      tags: [test]
+      summary: Сбросить базу к исходным данным (только не на проде)
+      security: []
+      responses:
+        "204": { description: OK }

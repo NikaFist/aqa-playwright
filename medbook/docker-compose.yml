@@ -1,0 +1,15 @@
+# Запуск в Docker одной командой:  docker compose up --build
+# Открыть: http://localhost:3000   ·   остановить: Ctrl+C или docker compose down
+services:
+  medbook:
+    build: .
+    ports:
+      - "3000:3000"          # порт компьютера : порт внутри контейнера
+    environment:
+      ENABLE_TEST_API: "1"   # включить /api/test/reset для автотестов
+      BUGS: "0"              # "1" — режим с багами
+      JWT_SECRET: "docker-secret"
+    volumes:
+      - medbook-data:/app/data   # база и аватары переживают перезапуск контейнера
+volumes:
+  medbook-data:

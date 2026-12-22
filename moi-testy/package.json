@@ -1,0 +1,17 @@
+{
+  "name": "moi-testy",
+  "version": "1.0.0",
+  "description": "Мои автотесты для MedBook на Playwright + TypeScript",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "codegen": "playwright codegen http://localhost:3000"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^26.6.12"
+  },
+  "private": true
+}
