@@ -6,7 +6,7 @@ export const TOPICS = {
   studies: "medbook.studies",             // cardio → notifications: study.signed
   notifications: "medbook.notifications", // все → notifications: команды email.send, bell.send
   sms: "medbook.sms",                     // notifications → clinic: sms.status
-  labResults: "lab.results",              // лаборатория (снаружи) → cardio
+  labResults: "lab.results",              // алхимическая лаборатория (снаружи) → cardio
   labDlq: "lab.results.dlq",              // cardio: сообщения, которые не смогли обработать
 } as const;
 

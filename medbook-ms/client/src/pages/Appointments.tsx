@@ -70,14 +70,14 @@ export function Appointments() {
         <div className="table-wrap">
           <table className="cards" aria-label="Записи">
             <thead>
-              <tr><th>Дата</th><th>Время</th><th>{isDoctor ? "Пациент" : "Врач"}</th><th>Причина</th><th>Статус</th><th>Оплата</th><th></th></tr>
+              <tr><th>Дата</th><th>Время</th><th>{isDoctor ? "Пациент" : "Целитель"}</th><th>Причина</th><th>Статус</th><th>Оплата</th><th></th></tr>
             </thead>
             <tbody>
               {rows.map(a => (
                 <tr key={a.id} data-testid="appointment-row">
                   <td data-label="Дата">{formatDate(a.date)}</td>
                   <td data-label="Время">{a.time}</td>
-                  <td data-label={isDoctor ? "Пациент" : "Врач"}>{isDoctor ? a.patient.name : <>{a.doctor.name}<br /><small className="muted">{a.doctor.specialty}</small></>}</td>
+                  <td data-label={isDoctor ? "Пациент" : "Целитель"}>{isDoctor ? a.patient.name : <>{a.doctor.name}<br /><small className="muted">{a.doctor.specialty}</small></>}</td>
                   <td data-label="Причина">{a.reason}</td>
                   <td data-label="Статус">
                     <span className={`status status-${a.status}`}>{STATUS_NAMES[a.status]}</span>

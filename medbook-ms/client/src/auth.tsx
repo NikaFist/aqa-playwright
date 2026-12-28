@@ -31,7 +31,7 @@ export function Protected({ roles, children }: { roles?: User["role"][]; childre
   return <>{children}</>;
 }
 
-// Модуль ЭКГ: сотрудники кардио-отделения и пациенты (staffOnly — только сотрудники)
+// Модуль ЭКГ: сотрудники Крыла сердечных недугов и пациенты (staffOnly — только сотрудники)
 export function EcgOnly({ staffOnly, children }: { staffOnly?: boolean; children: ReactNode }) {
   const { user } = useAuth();
   if (!user?.ecgStaff && (staffOnly || user?.role !== "patient")) return <Navigate to="/forbidden" replace />;

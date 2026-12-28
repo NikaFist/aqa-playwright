@@ -22,14 +22,14 @@ export function Layout() {
   return (
     <>
       <header className={`header${menuOpen ? " open" : ""}`}>
-        <NavLink to="/" className="logo">🩺 MedBook</NavLink>
+        <NavLink to="/" className="logo">🌿 Мандрагора</NavLink>
         {/* Плашка окружения: на каком стенде я сейчас. На проде её нет */}
         {env !== "prod" && <span className="env-badge" data-testid="env-badge">{env.toUpperCase()}{sharedStand ? " · общий" : ""}</span>}
         {/* Кнопка видна только на узком экране (styles.css, @media max-width: 720px) */}
         <button type="button" className="menu-toggle btn btn-small" aria-label="Меню" aria-expanded={menuOpen}
           aria-controls="main-menu" onClick={() => setMenuOpen(o => !o)}>{menuOpen ? "✕" : "☰"}</button>
         <nav aria-label="Главное меню" id="main-menu">
-          <NavLink to="/doctors">Врачи</NavLink>
+          <NavLink to="/doctors">Целители</NavLink>
           {user && <NavLink to="/appointments">Мои записи</NavLink>}
           {role === "patient" && <NavLink to="/studies">Мои ЭКГ</NavLink>}
           {user?.ecgStaff && <NavLink to="/studies">Исследования</NavLink>}
@@ -61,7 +61,7 @@ export function Layout() {
         </div>
       </header>
       <main className="main"><Outlet /></main>
-      <footer className="footer">MedBook — учебное приложение для практики автотестов</footer>
+      <footer className="footer">Лечебница «Мандрагора» (MedBook) — учебное приложение для практики автотестов</footer>
     </>
   );
 }

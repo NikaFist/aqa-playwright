@@ -7,16 +7,16 @@ import { TOPICS } from "../../shared/topics.ts";
 import type { User } from "../../shared/users.ts";
 export { settings } from "../../shared/settings.ts";
 
-// Кардиолог = врач с отметкой «врач кардио-отделения» (её хранит auth, сюда приходит в копии пользователя)
+// Сердцевед = целитель с отметкой «целитель Крыла сердечных недугов» (её хранит auth, сюда приходит в копии пользователя)
 export const isCardiologist = (u: User) => u.role === "doctor" && !!u.ecg_doctor;
 
-// Сотрудник кардио-отделения: видит все исследования и медкарты
+// Сотрудник Крыла сердечных недугов: видит все исследования и медкарты
 export const isEcgStaff = (u: User) => ["nurse", "head", "admin"].includes(u.role) || isCardiologist(u);
 
 export function requireEcgAccess(req: Request, res: Response, next: NextFunction) {
   const u = req.user!;
   if (u.role === "patient" || isEcgStaff(u)) return next();
-  res.status(403).json({ error: "Модуль ЭКГ доступен только сотрудникам кардиологического отделения" });
+  res.status(403).json({ error: "Модуль ЭКГ доступен только сотрудникам Крыла сердечных недугов" });
 }
 
 export function requireStaff(req: Request, res: Response, next: NextFunction) {

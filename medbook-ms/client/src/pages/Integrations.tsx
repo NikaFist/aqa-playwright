@@ -1,4 +1,4 @@
-// Страница админа «Интеграции»: фичи, Kafka, очередь фоновых задач (письма, SMS)
+// Страница смотрителя «Интеграции»: фичи, Kafka, очередь фоновых задач (письма, SMS)
 import { Fragment, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { useToast } from "../components/Toast";

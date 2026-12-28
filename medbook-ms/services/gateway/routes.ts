@@ -19,7 +19,7 @@ export const ROUTES: Route[] = [
   { match: "/oauth", service: "auth" },                          // страница провайдера MedID
   { match: "/uploads", service: "auth" },                        // аватары
 
-  { match: "/api/doctors", service: "clinic" },                  // каталог врачей — без входа
+  { match: "/api/doctors", service: "clinic" },                  // каталог целителей — без входа
   { match: "/api/appointments", service: "clinic", auth: true },
 
   { match: "/api/studies", service: "cardio", auth: true },

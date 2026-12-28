@@ -1,4 +1,4 @@
-// Адреса сервиса clinic: /api/doctors (каталог врачей) и /api/appointments (записи на приём).
+// Адреса сервиса clinic: /api/doctors (каталог целителей) и /api/appointments (записи на приём).
 // Логика та же, что в монолите (medbook/server/routes/doctors.ts, appointments.ts).
 // Отличия микросервисной версии:
 //   - имя пациента берётся из КОПИИ пользователей (таблица users в clinic.db);
@@ -47,15 +47,15 @@ doctorsRouter.get("/specialties", (_req, res) => {
 
 doctorsRouter.get("/:id", (req, res) => {
   const doctor = db.prepare("SELECT * FROM doctors WHERE id = ?").get(Number(req.params.id));
-  if (!doctor) return res.status(404).json({ error: "Врач не найден" });
+  if (!doctor) return res.status(404).json({ error: "Целитель не найден" });
   res.json(doctor);
 });
 
-// Свободное время врача на дату. Специально медленный (0,3–1,5 с) — чтобы учиться ждать правильно
+// Свободное время целителя на дату. Специально медленный (0,3–1,5 с) — чтобы учиться ждать правильно
 doctorsRouter.get("/:id/slots", async (req, res) => {
   const id = Number(req.params.id);
   const date = req.query.date;
-  if (!db.prepare("SELECT id FROM doctors WHERE id = ?").get(id)) return res.status(404).json({ error: "Врач не найден" });
+  if (!db.prepare("SELECT id FROM doctors WHERE id = ?").get(id)) return res.status(404).json({ error: "Целитель не найден" });
   if (!isValidDate(date)) return res.status(400).json({ error: "date — дата в формате ГГГГ-ММ-ДД" });
   await new Promise(r => setTimeout(r, 300 + Math.random() * 1200));
   if (isWeekend(date)) return res.json({ date, slots: [] });
@@ -120,10 +120,10 @@ appointmentsRouter.post("/", requireRole("patient"), (req, res) => {
   const { doctorId, date, time, reason, sms } = req.body ?? {};
   const fields: Record<string, string> = {};
   const doctor = db.prepare("SELECT * FROM doctors WHERE id = ?").get(Number(doctorId)) as Doctor | undefined;
-  if (!doctor) fields.doctorId = "Врач не найден";
+  if (!doctor) fields.doctorId = "Целитель не найден";
   if (!isValidDate(date)) fields.date = "Дата в формате ГГГГ-ММ-ДД";
   else if (date < today()) fields.date = "Нельзя записаться на прошедшую дату";
-  else if (isWeekend(date)) fields.date = "В выходные врачи не принимают";
+  else if (isWeekend(date)) fields.date = "В выходные целители не принимают";
   if (!ALL_TIMES.includes(time)) fields.time = "Выберите время из расписания";
   if (typeof reason !== "string" || reason.trim().length < 3) fields.reason = "Опишите причину (минимум 3 символа)";
   else if (reason.length > 200) fields.reason = "Причина — не длиннее 200 символов";

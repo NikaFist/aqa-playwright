@@ -1,4 +1,4 @@
-// Врачи: поиск, фильтр по специальности (горизонтальная лента), список с подгрузкой при прокрутке
+// Целители: поиск, фильтр по специальности (горизонтальная лента), список с подгрузкой при прокрутке
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -35,7 +35,7 @@ export default function Doctors() {
   return (
     <View style={s.screen}>
       <View style={{ padding: 12, paddingBottom: 0 }}>
-        <TextInput testID="doctors-search" accessibilityLabel="Поиск врача" placeholder="Имя или специальность"
+        <TextInput testID="doctors-search" accessibilityLabel="Поиск целителя" placeholder="Имя или специальность"
           placeholderTextColor={colors.muted} style={s.input} value={typed} onChangeText={setTyped} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="specialties" style={{ flexGrow: 0, paddingVertical: 10 }}

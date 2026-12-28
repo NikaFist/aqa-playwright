@@ -21,7 +21,7 @@ tags:
   - name: assistant
   - name: test
   - name: studies
-    description: Исследования ЭКГ (кардио-отделение)
+    description: Исследования ЭКГ (Крыло сердечных недугов)
   - name: patients
   - name: clinic
     description: Уведомления, аппараты, журнал действий, дашборд
@@ -91,7 +91,7 @@ components:
           example: Ирина Соколова
         specialty:
           type: string
-          example: Терапевт
+          example: Лекарь
         experience:
           type: integer
           example: 12
@@ -512,7 +512,7 @@ paths:
     post:
       tags:
         - тестовое API
-      summary: "Сообщение «из лаборатории» в lab.results (через gateway:
+      summary: "Сообщение «из алхимической лаборатории» в lab.results (через gateway:
         /api/test/kafka/publish)"
       responses:
         "202": *a1

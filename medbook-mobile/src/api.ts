@@ -83,7 +83,7 @@ export type Appointment = {
   doctor: { id: number; name: string; specialty: string };
 };
 
-export const ROLE_NAMES = { patient: "Пациент", nurse: "Медсестра", doctor: "Врач", head: "Заведующая", admin: "Администратор" } as const;
+export const ROLE_NAMES = { patient: "Пациент", nurse: "Сестра-травница", doctor: "Целитель", head: "Заведующая", admin: "Смотритель" } as const;
 export const STATUS_NAMES = { booked: "Запланирована", cancelled: "Отменена", done: "Состоялась" } as const;
 
 export const formatDate = (d: string) =>

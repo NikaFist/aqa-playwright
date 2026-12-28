@@ -1,4 +1,4 @@
-// Загрузка нового исследования (медсестра). Пациента ищем по мере ввода — выпадающий список (combobox)
+// Загрузка нового исследования (сестра-травница). Пациента ищем по мере ввода — выпадающий список (combobox)
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, ApiError, PRIORITY, type Device, type Page, type PatientShort, type Priority, type Study } from "../api";
@@ -108,7 +108,7 @@ export function StudyNew() {
           {err("file")}
         </label>
 
-        <label>Комментарий для врача
+        <label>Комментарий для целителя
           <textarea rows={3} maxLength={500} value={comment} onChange={e => setComment(e.target.value)} />
           <small className="muted">{comment.length} / 500</small>
           {err("comment")}

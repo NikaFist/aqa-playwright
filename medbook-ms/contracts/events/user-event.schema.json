@@ -15,7 +15,7 @@
         "role": { "type": "string", "enum": ["patient", "nurse", "doctor", "head", "admin"] },
         "blocked": { "type": "boolean" },
         "avatar": { "type": ["string", "null"] },
-        "ecgDoctor": { "type": "boolean", "description": "Врач кардио-отделения" },
+        "ecgDoctor": { "type": "boolean", "description": "Целитель Крыла сердечных недугов" },
         "twoFactor": { "type": "boolean" },
         "createdAt": { "type": "string" }
       }
@@ -23,6 +23,6 @@
     "source": { "type": "string", "enum": ["register", "medid"], "description": "Только у user.created" },
     "changes": { "type": "array", "items": { "type": "string" }, "description": "Только у user.updated: какие поля изменились" },
     "actorId": { "type": "integer", "description": "Кто изменил" },
-    "previous": { "type": "object", "description": "Старые role и blocked (при изменении админом)" }
+    "previous": { "type": "object", "description": "Старые role и blocked (при изменении смотрителем)" }
   }
 }

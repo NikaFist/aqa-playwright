@@ -1,5 +1,5 @@
-// Тестовые данные кардио-отделения: 60 медкарт, 120 исследований — от «сейчас» (как в монолите).
-// id пользователей (медсестра, кардиологи, заведующая, Анна, Борис) берём из копии пользователей — её даёт auth.
+// Тестовые данные Крыла сердечных недугов: 60 медкарт, 120 исследований — от «сейчас» (как в монолите).
+// id пользователей (сестра-травница, сердцеведы, заведующая, Анна, Борис) берём из копии пользователей — её даёт auth.
 import { db, createTables, type Priority, type StudyStatus } from "./db.ts";
 import { dropAllTables, inTransaction } from "../../shared/db.ts";
 import { syncUsersFromAuth } from "../../shared/users.ts";
@@ -34,7 +34,7 @@ const plusHours = (t: string, h: number) => stamp(new Date(new Date(t).getTime()
 const AI_TO_RHYTHM: Record<string, string> = { SINUS: "sinus", AF: "af", TACHY: "tachy", BRADY: "brady" };
 const RHYTHM_TEXT: Record<string, string> = {
   sinus: "Ритм синусовый, правильный. Электрическая ось не отклонена.",
-  af: "Фибрилляция предсердий, нормосистолическая форма. Рекомендована консультация кардиолога.",
+  af: "Фибрилляция предсердий, нормосистолическая форма. Рекомендована консультация сердцеведа.",
   tachy: "Синусовая тахикардия. Рекомендован контроль ЧСС в покое.",
   brady: "Синусовая брадикардия. Клинически не значима при отсутствии жалоб.",
 };
@@ -53,7 +53,7 @@ export async function seed() {
 
 function fill() {
   const created0 = hoursAgo(24 * 60);
-  // ----- Кардио-отделение -----
+  // ----- Крыло сердечных недугов -----
   const id = (email: string) => (db.prepare("SELECT id FROM users WHERE email = ?").get(email) as { id: number }).id;
   const anna = id("anna@medbook.test"), boris = id("boris@medbook.test");
   const nurse = id("nurse@medbook.test"), kovalev = id("cardio@medbook.test"), grishin = id("viktor@medbook.test"), head = id("head@medbook.test");
@@ -158,7 +158,7 @@ function fill() {
     if (sp.conclusion && sp.doctor) {
       const rhythmCode = sp.rhythm === "block" ? "sinus" : AI_TO_RHYTHM[ai.findings[0]?.code] ?? "sinus";
       const findings = sp.rhythm === "pvc" ? ["PVC"] : sp.rhythm === "block" ? ["AVB1"] : ["NONE"];
-      const hr = (ai.hr ?? sp.hr) + 3; // врач считает по-своему и чуть отличается от ИИ
+      const hr = (ai.hr ?? sp.hr) + 3; // целитель считает по-своему и чуть отличается от ИИ
       const full = sp.conclusion === "full";
       const text = full ? RHYTHM_TEXT[rhythmCode] + (sp.rhythm === "pvc" ? " Единичные желудочковые экстрасистолы." : "") : "Черновик: ";
       addConclusion.run(id, full ? 3 : 1, rhythmCode, hr, full ? (sp.rhythm === "block" ? 240 : 150 + (i % 30)) : null,

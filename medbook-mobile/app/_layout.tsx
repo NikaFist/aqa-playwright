@@ -13,7 +13,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTintColor: colors.accent, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: "Вход", headerShown: false }} />
-        <Stack.Screen name="doctor/[id]" options={{ title: "Запись к врачу" }} />
+        <Stack.Screen name="doctor/[id]" options={{ title: "Запись к целителю" }} />
         <Stack.Screen name="pay/[id]" options={{ title: "Оплата" }} />
         <Stack.Screen name="settings" options={{ title: "Сервер" }} />
       </Stack>

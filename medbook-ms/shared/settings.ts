@@ -10,7 +10,7 @@ export const FLAG_NAMES = ["onlinePayments", "smsNotifications"] as const;
 export type FlagName = typeof FLAG_NAMES[number];
 export const FLAG_INFO: Record<FlagName, string> = {
   onlinePayments: "Оплата приёма картой онлайн (PayDemo)",
-  smsNotifications: "SMS-подтверждение записи к врачу",
+  smsNotifications: "SMS-подтверждение записи к целителю",
 };
 
 // FEATURES="onlinePayments=false,smsNotifications=false" — выключить фичи при запуске

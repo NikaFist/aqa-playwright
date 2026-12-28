@@ -42,7 +42,7 @@ function Frame() {
 }
 
 function DragDrop() {
-  const [items, setItems] = useState(["Анализ крови", "ЭКГ", "Приём терапевта", "УЗИ"]);
+  const [items, setItems] = useState(["Анализ крови", "ЭКГ", "Приём лекаря", "УЗИ"]);
   const dragged = useRef<number | null>(null);
   const onDrop = (e: DragEvent, to: number) => {
     e.preventDefault();

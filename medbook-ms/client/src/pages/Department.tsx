@@ -42,10 +42,10 @@ export function Dashboard() {
         ))}
       </div>
 
-      <h2 className="mt">Нагрузка врачей</h2>
+      <h2 className="mt">Нагрузка целителей</h2>
       <div className="table-wrap">
-        <table aria-label="Нагрузка врачей">
-          <thead><tr><th>Врач</th><th>В работе</th><th>На проверке</th><th>Просрочено</th><th>Подписано за 30 дней</th></tr></thead>
+        <table aria-label="Нагрузка целителей">
+          <thead><tr><th>Целитель</th><th>В работе</th><th>На проверке</th><th>Просрочено</th><th>Подписано за 30 дней</th></tr></thead>
           <tbody>
             {d.doctors.map(x => (
               <tr key={x.id}><td>{x.name}</td><td>{x.inProgress}</td><td>{x.review}</td><td className={x.overdue ? "danger" : ""}>{x.overdue}</td><td>{x.signed30}</td></tr>

@@ -10,6 +10,6 @@
     "signedBy": { "type": "integer", "minimum": 1 },
     "signedAt": { "type": "string" },
     "patientUserId": { "type": ["integer", "null"], "description": "id пациента в auth; null — у пациента нет входа в MedBook" },
-    "assignedTo": { "type": ["integer", "null"], "description": "Кардиолог, который описал" }
+    "assignedTo": { "type": ["integer", "null"], "description": "Сердцевед, который описал" }
   }
 }

@@ -26,7 +26,7 @@ export function createTables() {
       role          TEXT NOT NULL DEFAULT 'patient' CHECK (role IN ('patient', 'nurse', 'doctor', 'head', 'admin')),
       blocked       INTEGER NOT NULL DEFAULT 0,
       avatar        TEXT,
-      ecg_doctor    INTEGER NOT NULL DEFAULT 0, -- врач кардио-отделения: ему открыт модуль ЭКГ
+      ecg_doctor    INTEGER NOT NULL DEFAULT 0, -- целитель Крыла сердечных недугов: ему открыт модуль ЭКГ
       two_factor    INTEGER NOT NULL DEFAULT 0,
       totp_secret   TEXT,                   -- секрет для входа в два шага (2FA); NULL — 2FA выключена
       created_at    TEXT NOT NULL DEFAULT (datetime('now'))
@@ -55,7 +55,7 @@ export const USERS = [
   { email: "anna@medbook.test",    password: "Anna12345!",    name: "Анна Петрова",    phone: "+375291112233", role: "patient", blocked: 0, ecg: 0 },
   { email: "boris@medbook.test",   password: "Boris12345!",   name: "Борис Иванов",    phone: "+375297778899", role: "patient", blocked: 0, ecg: 0 },
   { email: "doctor@medbook.test",  password: "Doctor12345!",  name: "Ирина Соколова",  phone: null,            role: "doctor",  blocked: 0, ecg: 0 },
-  { email: "admin@medbook.test",   password: "Admin12345!",   name: "Админ Системы",   phone: null,            role: "admin",   blocked: 0, ecg: 0 },
+  { email: "admin@medbook.test",   password: "Admin12345!",   name: "Смотритель Системы",   phone: null,            role: "admin",   blocked: 0, ecg: 0 },
   { email: "blocked@medbook.test", password: "Blocked12345!", name: "Пётр Заблокирован", phone: null,          role: "patient", blocked: 1, ecg: 0 },
   { email: "nurse@medbook.test",   password: "Nurse12345!",   name: "Ольга Ветрова",   phone: null,            role: "nurse",   blocked: 0, ecg: 0 },
   { email: "cardio@medbook.test",  password: "Cardio12345!",  name: "Алексей Ковалёв", phone: null,            role: "doctor",  blocked: 0, ecg: 1 },

@@ -21,7 +21,7 @@ tags:
   - name: assistant
   - name: test
   - name: studies
-    description: Исследования ЭКГ (кардио-отделение)
+    description: Исследования ЭКГ (Крыло сердечных недугов)
   - name: patients
   - name: clinic
     description: Уведомления, аппараты, журнал действий, дашборд
@@ -91,7 +91,7 @@ components:
           example: Ирина Соколова
         specialty:
           type: string
-          example: Терапевт
+          example: Лекарь
         experience:
           type: integer
           example: 12
@@ -390,13 +390,13 @@ paths:
     get:
       tags:
         - integrations
-      summary: Для админа — фичи, состояние Kafka, очередь задач
+      summary: Для смотрителя — фичи, состояние Kafka, очередь задач
         (?status=queued|running|done|failed)
       responses:
         "200":
           description: OK
         "403":
-          description: Не админ
+          description: Не смотритель
   /api/test/jobs:
     get:
       tags:

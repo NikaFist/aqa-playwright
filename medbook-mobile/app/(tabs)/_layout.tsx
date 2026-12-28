@@ -1,4 +1,4 @@
-// Нижние вкладки: Главная, Врачи, Записи, Профиль. Гостя отправляем на экран входа
+// Нижние вкладки: Главная, Целители, Записи, Профиль. Гостя отправляем на экран входа
 import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, Text, View, type ColorValue } from "react-native";
 import { useAuth } from "../../src/auth";
@@ -13,7 +13,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: colors.accent, headerTintColor: colors.ink }}>
       <Tabs.Screen name="index" options={{ title: "Главная", tabBarIcon: icon("🏠"), tabBarButtonTestID: "tab-home" }} />
-      <Tabs.Screen name="doctors" options={{ title: "Врачи", tabBarIcon: icon("🩺"), tabBarButtonTestID: "tab-doctors" }} />
+      <Tabs.Screen name="doctors" options={{ title: "Целители", tabBarIcon: icon("🧙"), tabBarButtonTestID: "tab-doctors" }} />
       <Tabs.Screen name="appointments" options={{ title: "Мои записи", tabBarIcon: icon("📅"), tabBarButtonTestID: "tab-appointments" }} />
       <Tabs.Screen name="profile" options={{ title: "Профиль", tabBarIcon: icon("👤"), tabBarButtonTestID: "tab-profile" }} />
     </Tabs>

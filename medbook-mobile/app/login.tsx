@@ -41,8 +41,8 @@ export default function Login() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[s.pad, { paddingTop: 40 }]} keyboardShouldPersistTaps="handled">
-          <Text style={[s.h1, { fontSize: 32 }]} testID="login-title">🩺 MedBook</Text>
-          <Text style={[s.muted, { marginBottom: 24 }]}>Запись к врачу с телефона</Text>
+          <Text style={[s.h1, { fontSize: 32 }]} testID="login-title">🌿 Мандрагора</Text>
+          <Text style={[s.muted, { marginBottom: 24 }]}>Запись к целителю с телефона</Text>
           {!!error && <ErrorNote text={error} testID="login-error" />}
           {ticket ? (
             <>

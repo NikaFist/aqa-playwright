@@ -2,7 +2,7 @@
 //
 // Это главный «слушатель» системы. Сам он почти ничего не решает — он РЕАГИРУЕТ на события:
 //   appointment.created → письмо «Вы записаны» + SMS (если просили)
-//   study.signed        → уведомления врачу и пациенту + письмо пациенту
+//   study.signed        → уведомления целителю и пациенту + письмо пациенту
 //   payment.succeeded   → уведомление + чек на почту; payment.* → статус оплаты в браузер
 //   user.created        → письмо «Добро пожаловать» (после регистрации)
 //   email.send, bell.send — прямые команды от других сервисов: «отправь письмо», «покажи уведомление»
@@ -54,7 +54,7 @@ app.post("/api/notifications/:id/read", auth, (req, res) => {
   res.status(204).end();
 });
 
-// ----- /api/admin/integrations — страница админа «Интеграции» -----
+// ----- /api/admin/integrations — страница смотрителя «Интеграции» -----
 app.get("/api/admin/integrations", auth, requireRole("admin"), (req, res) => {
   const status = String(req.query.status ?? "");
   const jobs = (status
@@ -121,7 +121,7 @@ async function onEvent(m: Message) {
   if (!e) return;
   const d = e.data as Record<string, any>;
   switch (e.type) {
-    // Запись к врачу → письмо и SMS. Они уйдут через очередь (~2 секунды), с повторами при ошибках
+    // Запись к целителю → письмо и SMS. Они уйдут через очередь (~2 секунды), с повторами при ошибках
     case "appointment.created": {
       const u = await userOf(d.userId);
       if (!u) throw new Error(`нет пользователя ${d.userId}`);
@@ -131,7 +131,7 @@ async function onEvent(m: Message) {
       if (d.sms) enqueue("sms", { to: u.phone, text: `MedBook: вы записаны к ${d.doctorName} ${d.date} в ${d.time}`, userId: u.id }, `appointment:${d.appointmentId}`);
       break;
     }
-    // Заключение ЭКГ подписано → врачу и пациенту в колокольчик, пациенту письмо
+    // Заключение ЭКГ подписано → целителю и пациенту в колокольчик, пациенту письмо
     case "study.signed": {
       notify(d.assignedTo, `Подписано: ${d.number}`, `/studies/${d.studyId}`);
       notify(d.patientUserId, `Готово заключение ЭКГ ${d.number}`, `/studies/${d.studyId}`);

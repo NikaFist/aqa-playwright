@@ -1,12 +1,12 @@
-// Сервис cardio (порт 4030): кардио-отделение — исследования ЭКГ, медкарты, аппараты, журнал, дашборд.
+// Сервис cardio (порт 4030): Крыло сердечных недугов — исследования ЭКГ, медкарты, аппараты, журнал, дашборд.
 //
 // Слушает события:
 //   medbook.users — обновить копию пользователей; новому пациенту завести медкарту;
-//                   смену роли/блокировку админом записать в журнал действий;
-//   lab.results   — анализы из лаборатории → в медкарту (плохие сообщения → lab.results.dlq).
+//                   смену роли/блокировку смотрителем записать в журнал действий;
+//   lab.results   — анализы из алхимической лаборатории → в медкарту (плохие сообщения → lab.results.dlq).
 // Отправляет:
 //   medbook.studies       — study.signed (заключение подписано);
-//   medbook.notifications — команды bell.send (колокольчик врачам и заведующей).
+//   medbook.notifications — команды bell.send (колокольчик целителям и заведующей).
 import express from "express";
 import { createService } from "../../shared/service.ts";
 import { dbFile } from "../../shared/db.ts";
@@ -59,7 +59,7 @@ if (!(db.prepare("SELECT COUNT(*) AS n FROM studies").get() as { n: number }).n)
 }
 await ensureUsersReplica(db);
 
-// ----- Пользователи: копия, медкарта новому пациенту, журнал действий админа -----
+// ----- Пользователи: копия, медкарта новому пациенту, журнал действий смотрителя -----
 subscribe({
   group: "cardio", topics: [TOPICS.users], db,
   handler: m => {
@@ -72,7 +72,7 @@ subscribe({
       db.prepare("UPDATE patients SET mrn = ? WHERE id = ?").run(mrn(Number(r.lastInsertRowid)), Number(r.lastInsertRowid));
       log(`заведена медкарта ${mrn(Number(r.lastInsertRowid))} для нового пользователя ${user.id} (${source})`);
     }
-    // Админ сменил роль или заблокировал → запись в журнал действий
+    // Смотритель сменил роль или заблокировал → запись в журнал действий
     if (m.envelope!.type === "user.updated" && actorId && actorId !== user.id) {
       if (changes?.includes("role")) audit(actorId, "user.role", "user", user.id, `${previous?.role} → ${user.role}`);
       if (changes?.includes("blocked")) audit(actorId, user.blocked ? "user.block" : "user.unblock", "user", user.id, user.email);
@@ -80,7 +80,7 @@ subscribe({
   },
 });
 
-// ----- Анализы из лаборатории (топик lab.results). Формат — contracts/events/lab-result.schema.json -----
+// ----- Анализы из алхимической лаборатории (топик lab.results). Формат — contracts/events/lab-result.schema.json -----
 type LabResult = { resultId: string; mrn: string; test: string; value: number; unit: string; flag?: "low" | "normal" | "high"; takenAt: string };
 
 function labProblem(v: unknown): string | null {

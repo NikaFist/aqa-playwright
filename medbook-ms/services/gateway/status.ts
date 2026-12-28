@@ -7,8 +7,8 @@ export const BACKENDS: ServiceName[] = ["auth", "clinic", "cardio", "notificatio
 export const DESCRIPTIONS: Record<ServiceName, string> = {
   gateway: "Единая точка входа: сайт, /api, проверка токена, X-Request-Id",
   auth: "Пользователи, вход, 2FA, MedID, токены, профиль, админка пользователей",
-  clinic: "Врачи и записи на приём",
-  cardio: "Кардио-отделение: ЭКГ, медкарты, аппараты, журнал, дашборд",
+  clinic: "Целители и записи на приём",
+  cardio: "Крыло сердечных недугов: ЭКГ, медкарты, аппараты, журнал, дашборд",
   notifications: "Колокольчик, письма, SMS, очередь задач, WebSocket",
   payments: "Оплата приёма (провайдер PayDemo)",
   assistant: "ИИ-помощник",

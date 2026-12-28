@@ -1,6 +1,6 @@
 // КОПИЯ пользователей в сервисах clinic, cardio, notifications.
 //
-// Хозяин пользователей — сервис auth. Другим сервисам тоже нужны имена и роли (кто записался к врачу,
+// Хозяин пользователей — сервис auth. Другим сервисам тоже нужны имена и роли (кто записался к целителю,
 // кто подписал ЭКГ). Ходить в auth на каждый запрос — медленно, и если auth упадёт, упадут все.
 // Поэтому каждый сервис держит у себя КОПИЮ (таблица users без паролей) и обновляет её по событиям
 // user.created / user.updated из топика medbook.users.
@@ -36,7 +36,7 @@ export function createUsersReplica(db: Db) {
       role        TEXT NOT NULL,
       blocked     INTEGER NOT NULL DEFAULT 0,
       avatar      TEXT,
-      ecg_doctor  INTEGER NOT NULL DEFAULT 0, -- врач кардио-отделения (кардиолог)
+      ecg_doctor  INTEGER NOT NULL DEFAULT 0, -- целитель Крыла сердечных недугов (сердцевед)
       two_factor  INTEGER NOT NULL DEFAULT 0,
       created_at  TEXT NOT NULL,
       synced_at   TEXT NOT NULL            -- когда копия последний раз обновилась

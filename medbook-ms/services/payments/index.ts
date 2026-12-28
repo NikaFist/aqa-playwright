@@ -4,7 +4,7 @@
 //   GET  /api/appointments/:id/payment  — статус оплаты; ?refresh=1 — спросить провайдера напрямую
 //   POST /api/webhooks/paydemo          — сюда провайдер присылает результат (вебхук)
 //
-// Запись к врачу живёт в clinic, поэтому перед оплатой payments СПРАШИВАЕТ clinic по API:
+// Запись к целителю живёт в clinic, поэтому перед оплатой payments СПРАШИВАЕТ clinic по API:
 // «чья это запись, какой статус, сколько стоит?» (GET /internal/appointments/:id). clinic лежит → 503.
 // Результат оплаты payments сообщает событиями (топик medbook.payments): clinic обновит статус
 // в записи, notifications пришлёт уведомление и чек.

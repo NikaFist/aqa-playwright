@@ -24,7 +24,7 @@ const short = (p: Patient) => ({
   sex: p.sex, phone: p.phone, hasAccount: !!p.user_id,
 });
 
-// Записи к врачу живут в другом сервисе (clinic). Медкарта собирает их «на лету» по API —
+// Записи к целителю живут в другом сервисе (clinic). Медкарта собирает их «на лету» по API —
 // это называется API composition. clinic лежит → медкарта всё равно открывается, только без записей
 async function appointmentsOf(userId: number | null) {
   if (!userId) return { appointments: [] as { id: number; date: string; time: string; status: string; doctor: string }[] };
@@ -33,7 +33,7 @@ async function appointmentsOf(userId: number | null) {
       "clinic", `/internal/appointments?userId=${userId}`, { timeoutMs: 1500 });
     return { appointments: data.map(a => ({ id: a.id, date: a.date, time: a.time, status: a.status, doctor: a.doctor.name })) };
   } catch {
-    return { appointments: [], appointmentsError: "Записи к врачу сейчас недоступны (сервис clinic не отвечает)" };
+    return { appointments: [], appointmentsError: "Записи к целителю сейчас недоступны (сервис clinic не отвечает)" };
   }
 }
 
@@ -43,7 +43,7 @@ async function full(p: Patient, staff: boolean) {
     ...short(p), allergies: p.allergies, createdAt: p.created_at,
     studies: studies.map(s => ({ id: s.id, number: s.number, status: s.status, priority: s.priority, createdAt: s.created_at })),
     ...(await appointmentsOf(p.user_id)),
-    // Анализы из лаборатории — приходят через Kafka (топик lab.results)
+    // Анализы из алхимической лаборатории — приходят через Kafka (топик lab.results)
     labResults: (db.prepare("SELECT * FROM lab_results WHERE patient_id = ? ORDER BY taken_at DESC").all(p.id) as
       { id: number; external_id: string; test: string; value: number; unit: string; flag: string | null; taken_at: string }[])
       .map(r => ({ id: r.id, resultId: r.external_id, test: r.test, value: r.value, unit: r.unit, flag: r.flag, takenAt: r.taken_at })),

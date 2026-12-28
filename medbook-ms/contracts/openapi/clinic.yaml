@@ -21,7 +21,7 @@ tags:
   - name: assistant
   - name: test
   - name: studies
-    description: Исследования ЭКГ (кардио-отделение)
+    description: Исследования ЭКГ (Крыло сердечных недугов)
   - name: patients
   - name: clinic
     description: Уведомления, аппараты, журнал действий, дашборд
@@ -91,7 +91,7 @@ components:
           example: Ирина Соколова
         specialty:
           type: string
-          example: Терапевт
+          example: Лекарь
         experience:
           type: integer
           example: 12
@@ -390,7 +390,7 @@ paths:
     get:
       tags:
         - doctors
-      summary: Список врачей
+      summary: Список целителей
       security: []
       parameters:
         - name: search
@@ -403,7 +403,7 @@ paths:
           in: query
           schema:
             type: string
-          example: Терапевт
+          example: Лекарь
         - name: sort
           in: query
           schema:
@@ -461,7 +461,7 @@ paths:
     get:
       tags:
         - doctors
-      summary: Один врач
+      summary: Один целитель
       security: []
       parameters:
         - name: id
@@ -507,7 +507,7 @@ paths:
     get:
       tags:
         - appointments
-      summary: Мои записи (врач — к себе, админ — все)
+      summary: Мои записи (целитель — к себе, смотритель — все)
       parameters:
         - name: status
           in: query
@@ -531,7 +531,7 @@ paths:
     post:
       tags:
         - appointments
-      summary: Записаться к врачу (только пациент)
+      summary: Записаться к целителю (только пациент)
       requestBody:
         required: true
         content:
@@ -616,7 +616,7 @@ paths:
     post:
       tags:
         - appointments
-      summary: Отметить приём проведённым (только врач)
+      summary: Отметить приём проведённым (только целитель)
       parameters:
         - name: id
           in: path
@@ -668,7 +668,7 @@ paths:
     get:
       tags:
         - внутреннее
-      summary: "Запись к врачу для payments: чья, статус, врач и цена"
+      summary: "Запись к целителю для payments: чья, статус, целитель и цена"
       parameters:
         - name: id
           in: path

@@ -29,7 +29,7 @@ export default function Home() {
           <Text style={s.muted}>записей всего</Text>
         </View>
       </View>
-      {user?.role === "patient" && <Button title="Записаться к врачу" testID="home-book" onPress={() => router.push("/doctors")} />}
+      {user?.role === "patient" && <Button title="Записаться к целителю" testID="home-book" onPress={() => router.push("/doctors")} />}
     </ScrollView>
   );
 }

@@ -1,5 +1,5 @@
 // База сервиса cardio: data/cardio.db — медкарты, аппараты, исследования ЭКГ, заключения, журнал действий,
-// анализы из лаборатории и КОПИЯ пользователей. Столбцы *_by, user_id, author_id — это id пользователей из auth:
+// анализы из алхимической лаборатории и КОПИЯ пользователей. Столбцы *_by, user_id, author_id — это id пользователей из auth:
 // внешних ключей (REFERENCES users) на них нет, потому что настоящая таблица users — в другой базе.
 import { openDb, createPlatformTables } from "../../shared/db.ts";
 import { createUsersReplica } from "../../shared/users.ts";
@@ -11,11 +11,11 @@ export function createTables() {
   createPlatformTables(db);
   createUsersReplica(db);
   db.exec(`
-    -- Результаты анализов, пришедшие из лаборатории через Kafka (топик lab.results)
+    -- Результаты анализов, пришедшие из алхимической лаборатории через Kafka (топик lab.results)
     CREATE TABLE IF NOT EXISTS lab_results (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       patient_id  INTEGER NOT NULL REFERENCES patients(id),
-      external_id TEXT NOT NULL UNIQUE,      -- id результата в лаборатории (повтор сообщения не задвоит)
+      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической лаборатории (повтор сообщения не задвоит)
       test        TEXT NOT NULL,             -- название анализа
       value       REAL NOT NULL,
       unit        TEXT NOT NULL,
@@ -24,10 +24,10 @@ export function createTables() {
       received_at TEXT NOT NULL
     );
 
-    -- ===== Кардио-отделение =====
+    -- ===== Крыло сердечных недугов =====
 
     -- Медкарта пациента. Не то же самое, что учётная запись: у многих пациентов
-    -- нет входа в MedBook, их карту заводит медсестра. user_id — если вход есть.
+    -- нет входа в MedBook, их карту заводит сестра-травница. user_id — если вход есть.
     CREATE TABLE IF NOT EXISTS patients (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       mrn        TEXT NOT NULL UNIQUE,      -- номер медкарты: MK-000123
@@ -54,7 +54,7 @@ export function createTables() {
       patient_id   INTEGER NOT NULL REFERENCES patients(id),
       device_id    INTEGER NOT NULL REFERENCES devices(id),
       uploaded_by  INTEGER NOT NULL,
-      assigned_to  INTEGER,   -- врач, который взял в работу
+      assigned_to  INTEGER,   -- целитель, который взял в работу
       priority     TEXT NOT NULL CHECK (priority IN ('routine', 'urgent', 'cito')),
       status       TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'review', 'signed', 'cancelled')),
       comment      TEXT,
@@ -69,7 +69,7 @@ export function createTables() {
       signed_by    INTEGER,
       signed_at    TEXT
     );
-    -- Находки ИИ. Врач каждую принимает или отклоняет
+    -- Находки ИИ. Целитель каждую принимает или отклоняет
     CREATE TABLE IF NOT EXISTS ai_findings (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       study_id   INTEGER NOT NULL REFERENCES studies(id) ON DELETE CASCADE,
@@ -80,7 +80,7 @@ export function createTables() {
       end_ms     INTEGER,
       decision   TEXT CHECK (decision IN ('accepted', 'rejected'))
     );
-    -- Метки, которые врач ставит на кардиограмме
+    -- Метки, которые целитель ставит на кардиограмме
     CREATE TABLE IF NOT EXISTS markers (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       study_id   INTEGER NOT NULL REFERENCES studies(id) ON DELETE CASCADE,
@@ -89,7 +89,7 @@ export function createTables() {
       author_id  INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
-    -- Заключение врача (одно на исследование). version растёт при каждом сохранении
+    -- Заключение целителя (одно на исследование). version растёт при каждом сохранении
     CREATE TABLE IF NOT EXISTS conclusions (
       study_id   INTEGER PRIMARY KEY REFERENCES studies(id) ON DELETE CASCADE,
       version    INTEGER NOT NULL DEFAULT 1,

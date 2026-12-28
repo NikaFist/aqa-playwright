@@ -91,14 +91,14 @@ export function StudyPage() {
           <dt>Записано</dt><dd>{formatDateTime(s.createdAt)}, {s.device.name}</dd>
           {staff && <><dt>Загрузила</dt><dd>{s.uploadedBy?.name}</dd></>}
           {staff && s.status !== "signed" && s.status !== "cancelled" && <><dt>Срок</dt><dd>{formatDateTime(s.dueAt)}</dd></>}
-          <dt>Врач</dt><dd data-testid="assignee">{s.assignee?.name ?? "не назначен"}</dd>
+          <dt>Целитель</dt><dd data-testid="assignee">{s.assignee?.name ?? "не назначен"}</dd>
           {s.signedBy && <><dt>Подписала</dt><dd>{s.signedBy.name}, {formatDateTime(s.signedAt!)}</dd></>}
           {s.comment && <><dt>Комментарий</dt><dd>{s.comment}</dd></>}
           {s.cancelReason && <><dt>Причина отмены</dt><dd>{s.cancelReason}</dd></>}
         </dl>
         <div className="row wrap actions">
           {s.can.take && <button className="btn btn-main" onClick={() => action("take", undefined, "Исследование взято в работу")}>Взять в работу</button>}
-          {s.can.assign && <button className="btn" onClick={() => setDialog("assign")}>Назначить врача</button>}
+          {s.can.assign && <button className="btn" onClick={() => setDialog("assign")}>Назначить целителя</button>}
           {s.can.sign && <button className="btn btn-main" onClick={() => setDialog("sign")}>Подписать</button>}
           {s.can.return && <button className="btn" onClick={() => setDialog("return")}>Вернуть на доработку</button>}
           {s.can.amend && <button className="btn" onClick={() => setDialog("amend")}>Внести поправку</button>}
@@ -135,7 +135,7 @@ export function StudyPage() {
           confirmText={{ cancel: "Отменить исследование", return: "Вернуть", amend: "Начать поправку" }[dialog]}
           danger={dialog === "cancel"} confirmDisabled={text.trim().length < 5}
           onConfirm={() => action(dialog, dialog === "return" ? { comment: text } : { reason: text },
-            { cancel: "Исследование отменено", return: "Возвращено врачу", amend: "Исследование снова в работе" }[dialog])}
+            { cancel: "Исследование отменено", return: "Возвращено целителю", amend: "Исследование снова в работе" }[dialog])}
           onClose={() => { setDialog(null); setText(""); }}>
           <label>{dialog === "return" ? "Что исправить" : "Причина"}
             <textarea rows={3} value={text} onChange={e => setText(e.target.value)} autoFocus />
@@ -144,7 +144,7 @@ export function StudyPage() {
         </Modal>
       )}
       {dialog === "assign" && <AssignDialog current={s.assignee?.id} value={doctorId} onChange={setDoctorId}
-        onConfirm={() => action("assign", { doctorId: Number(doctorId) }, "Врач назначен")} onClose={() => setDialog(null)} />}
+        onConfirm={() => action("assign", { doctorId: Number(doctorId) }, "Целитель назначен")} onClose={() => setDialog(null)} />}
     </section>
   );
 }
@@ -153,10 +153,10 @@ function AssignDialog({ current, value, onChange, onConfirm, onClose }: { curren
   const [doctors, setDoctors] = useState<{ id: number; name: string }[]>([]);
   useEffect(() => { api<{ doctors: { id: number; name: string }[] }>("/api/dashboard").then(d => setDoctors(d.doctors)); }, []);
   return (
-    <Modal title="Назначить врача" confirmText="Назначить" confirmDisabled={!value} onConfirm={onConfirm} onClose={onClose}>
-      <label>Кардиолог
+    <Modal title="Назначить целителя" confirmText="Назначить" confirmDisabled={!value} onConfirm={onConfirm} onClose={onClose}>
+      <label>Сердцевед
         <select value={value} onChange={e => onChange(e.target.value)}>
-          <option value="">Выберите врача</option>
+          <option value="">Выберите целителя</option>
           {doctors.map(d => <option key={d.id} value={d.id} disabled={d.id === current}>{d.name}{d.id === current ? " (сейчас)" : ""}</option>)}
         </select>
       </label>
@@ -177,7 +177,7 @@ function AiPanel({ study, onChange }: { study: Study; onChange: () => void }) {
   }
   return (
     <div>
-      <p className="muted">ИИ — подсказка, а не диагноз. Каждую находку врач принимает или отклоняет. ЧСС по оценке ИИ: <b data-testid="ai-hr">{study.ai.hr}</b> уд/мин</p>
+      <p className="muted">ИИ — подсказка, а не диагноз. Каждую находку целитель принимает или отклоняет. ЧСС по оценке ИИ: <b data-testid="ai-hr">{study.ai.hr}</b> уд/мин</p>
       <div className="table-wrap">
         <table aria-label="Находки ИИ">
           <thead><tr><th>Находка</th><th>Уверенность</th><th>Участок</th><th>Решение</th></tr></thead>
@@ -353,7 +353,7 @@ type History = {
   versions: { number: number; signedBy: string; signedAt: string; amendReason: string | null; conclusion: Conclusion }[];
 };
 const ACTIONS: Record<string, string> = {
-  "study.create": "Загружено", "study.take": "Взято в работу", "study.assign": "Назначен врач", "study.submit": "Отправлено на проверку",
+  "study.create": "Загружено", "study.take": "Взято в работу", "study.assign": "Назначен целитель", "study.submit": "Отправлено на проверку",
   "study.return": "Возвращено на доработку", "study.sign": "Подписано", "study.amend": "Поправка", "study.cancel": "Отменено", "study.report": "Скачан отчёт",
 };
 

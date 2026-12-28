@@ -32,7 +32,7 @@
 | `medbook.studies` | `study.signed` | `study-signed.schema.json` | cardio → notifications |
 | `medbook.notifications` | `email.send`, `bell.send` (команды) | `notification-command.schema.json` | auth, cardio → notifications |
 | `medbook.sms` | `sms.status` | `sms-status.schema.json` | notifications → clinic |
-| `lab.results` | без конверта | `lab-result.schema.json` | лаборатория (снаружи) → cardio |
+| `lab.results` | без конверта | `lab-result.schema.json` | алхимическая лаборатория (снаружи) → cardio |
 | `lab.results.dlq` | без конверта: `{ reason, original, failedAt }` | — | cardio: что не смог обработать |
 
 Вебхук PayDemo → payments: `paydemo-webhook.schema.json`.

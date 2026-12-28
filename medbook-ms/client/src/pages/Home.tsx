@@ -13,10 +13,10 @@ export function Home() {
   if (!user) {
     return (
       <section className="hero">
-        <h1>Запись к врачу за минуту</h1>
-        <p>23 врача, 8 специальностей. Выберите врача и удобное время.</p>
+        <h1>Запись к целителю за минуту</h1>
+        <p>23 целителя, 8 специальностей. Выберите целителя и удобное время.</p>
         <div className="row">
-          <Link to="/doctors" className="btn btn-main">Найти врача</Link>
+          <Link to="/doctors" className="btn btn-main">Найти целителя</Link>
           <Link to="/login" className="btn">Войти</Link>
         </div>
       </section>
@@ -35,14 +35,14 @@ export function Home() {
         </div>
       </div>
       <div className="row">
-        {user.role === "patient" && <Link to="/doctors" className="btn btn-main">Записаться к врачу</Link>}
+        {user.role === "patient" && <Link to="/doctors" className="btn btn-main">Записаться к целителю</Link>}
         <Link to="/appointments" className="btn">{user.role === "doctor" ? "Мои пациенты" : "Мои записи"}</Link>
       </div>
     </section>
   );
 }
 
-// Главная для сотрудников кардио-отделения: что ждёт работы
+// Главная для сотрудников Крыла сердечных недугов: что ждёт работы
 function StaffHome() {
   const { user } = useAuth();
   const [c, setC] = useState<{ queue: number; mine: number; review: number; overdue: number } | null>(null);

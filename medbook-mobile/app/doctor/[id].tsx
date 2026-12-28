@@ -1,4 +1,4 @@
-// Карточка врача и запись: дата (горизонтальная лента дней), свободное время, причина, SMS
+// Карточка целителя и запись: дата (горизонтальная лента дней), свободное время, причина, SMS
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";

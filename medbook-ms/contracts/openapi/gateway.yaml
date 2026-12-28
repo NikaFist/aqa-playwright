@@ -26,7 +26,7 @@ tags:
   - name: assistant
   - name: test
   - name: studies
-    description: Исследования ЭКГ (кардио-отделение)
+    description: Исследования ЭКГ (Крыло сердечных недугов)
   - name: patients
   - name: clinic
     description: Уведомления, аппараты, журнал действий, дашборд
@@ -96,7 +96,7 @@ components:
           example: Ирина Соколова
         specialty:
           type: string
-          example: Терапевт
+          example: Лекарь
         experience:
           type: integer
           example: 12
@@ -577,7 +577,7 @@ paths:
     get:
       tags:
         - doctors
-      summary: Список врачей
+      summary: Список целителей
       security: []
       parameters:
         - name: search
@@ -590,7 +590,7 @@ paths:
           in: query
           schema:
             type: string
-          example: Терапевт
+          example: Лекарь
         - name: sort
           in: query
           schema:
@@ -648,7 +648,7 @@ paths:
     get:
       tags:
         - doctors
-      summary: Один врач
+      summary: Один целитель
       security: []
       parameters:
         - name: id
@@ -694,7 +694,7 @@ paths:
     get:
       tags:
         - appointments
-      summary: Мои записи (врач — к себе, админ — все)
+      summary: Мои записи (целитель — к себе, смотритель — все)
       parameters:
         - name: status
           in: query
@@ -718,7 +718,7 @@ paths:
     post:
       tags:
         - appointments
-      summary: Записаться к врачу (только пациент)
+      summary: Записаться к целителю (только пациент)
       requestBody:
         required: true
         content:
@@ -803,7 +803,7 @@ paths:
     post:
       tags:
         - appointments
-      summary: Отметить приём проведённым (только врач)
+      summary: Отметить приём проведённым (только целитель)
       parameters:
         - name: id
           in: path
@@ -893,7 +893,7 @@ paths:
     get:
       tags:
         - admin
-      summary: Все пользователи (только админ)
+      summary: Все пользователи (только смотритель)
       responses:
         "200":
           description: OK
@@ -1096,13 +1096,13 @@ paths:
     get:
       tags:
         - integrations
-      summary: Для админа — фичи, состояние Kafka, очередь задач
+      summary: Для смотрителя — фичи, состояние Kafka, очередь задач
         (?status=queued|running|done|failed)
       responses:
         "200":
           description: OK
         "403":
-          description: Не админ
+          description: Не смотритель
   /api/test/jobs:
     get:
       tags:
@@ -1223,7 +1223,7 @@ paths:
               - routine
         - name: assigned
           in: query
-          description: me, none или id врача
+          description: me, none или id целителя
           schema:
             type: string
         - name: search
@@ -1296,7 +1296,7 @@ paths:
     post:
       tags:
         - studies
-      summary: Загрузить ЭКГ (медсестра, админ)
+      summary: Загрузить ЭКГ (сестра-травница, смотритель)
       requestBody:
         content:
           multipart/form-data:
@@ -1397,7 +1397,7 @@ paths:
     post:
       tags:
         - studies
-      summary: Взять в работу (кардиолог; только новое)
+      summary: Взять в работу (сердцевед; только новое)
       parameters:
         - name: id
           in: path
@@ -1415,7 +1415,7 @@ paths:
     post:
       tags:
         - studies
-      summary: Назначить кардиолога (заведующая)
+      summary: Назначить сердцеведа (заведующая)
       parameters:
         - name: id
           in: path
@@ -1441,7 +1441,7 @@ paths:
     post:
       tags:
         - studies
-      summary: Отменить новое исследование (медсестра, заведующая, админ)
+      summary: Отменить новое исследование (сестра-травница, заведующая, смотритель)
       parameters:
         - name: id
           in: path
@@ -1468,7 +1468,7 @@ paths:
     post:
       tags:
         - studies
-      summary: Поставить метку на кардиограмме (врач, который ведёт исследование)
+      summary: Поставить метку на кардиограмме (целитель, который ведёт исследование)
       parameters:
         - name: id
           in: path
@@ -1561,7 +1561,7 @@ paths:
         - studies
       summary: Сохранить черновик заключения
       description: >
-        version — версия, которую видел врач (0, если заключения ещё нет).
+        version — версия, которую видел целитель (0, если заключения ещё нет).
 
         Если с тех пор кто-то сохранил заключение, вернётся 409 и текущая версия
         в поле current —
@@ -1723,7 +1723,7 @@ paths:
     post:
       tags:
         - patients
-      summary: Новая медкарта (медсестра, админ)
+      summary: Новая медкарта (сестра-травница, смотритель)
       requestBody:
         content:
           application/json:
@@ -1786,7 +1786,7 @@ paths:
     patch:
       tags:
         - patients
-      summary: Изменить медкарту (медсестра, админ) — только присланные поля
+      summary: Изменить медкарту (сестра-травница, смотритель) — только присланные поля
       parameters:
         - name: id
           in: path
@@ -1846,7 +1846,7 @@ paths:
     post:
       tags:
         - clinic
-      summary: Добавить аппарат (админ)
+      summary: Добавить аппарат (смотритель)
       requestBody:
         content:
           application/json:
@@ -1899,7 +1899,7 @@ paths:
     get:
       tags:
         - clinic
-      summary: Журнал действий (заведующая, админ)
+      summary: Журнал действий (заведующая, смотритель)
       parameters:
         - name: action
           in: query
@@ -1943,7 +1943,7 @@ paths:
     get:
       tags:
         - clinic
-      summary: Показатели отделения (заведующая, админ)
+      summary: Показатели отделения (заведующая, смотритель)
       responses:
         "200":
           description: Показатели

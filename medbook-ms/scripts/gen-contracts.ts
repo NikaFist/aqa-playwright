@@ -38,7 +38,7 @@ const extra: Partial<Record<ServiceName, Record<string, unknown>>> = {
     ...reset,
   },
   clinic: {
-    "/internal/appointments/{id}": { get: { tags: ["внутреннее"], summary: "Запись к врачу для payments: чья, статус, врач и цена", parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }], responses: { 200: ok, 404: ok } } },
+    "/internal/appointments/{id}": { get: { tags: ["внутреннее"], summary: "Запись к целителю для payments: чья, статус, целитель и цена", parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }], responses: { 200: ok, 404: ok } } },
     "/internal/appointments": { get: { tags: ["внутреннее"], summary: "Записи пациента для медкарты в cardio", parameters: [{ name: "userId", in: "query", required: true, schema: { type: "integer" } }], responses: { 200: ok } } },
     ...reset,
   },
@@ -50,7 +50,7 @@ const extra: Partial<Record<ServiceName, Record<string, unknown>>> = {
     "/groups": { get: { tags: ["брокер"], summary: "Читатели (consumer groups): до какого номера дочитали, отставание (lag)", responses: { 200: ok } } },
     "/groups/{group}/rewind": { post: { tags: ["тестовое API"], summary: "Перемотать группу назад на count сообщений топика", parameters: [{ name: "group", in: "path", required: true, schema: { type: "string" } }], requestBody: { content: { "application/json": { example: { topic: "medbook.appointments", count: 1 } } } }, responses: { 200: ok } } },
     "/test/messages": { get: { tags: ["тестовое API"], summary: "Сообщения топика (через gateway: /api/test/kafka/messages)", parameters: [{ name: "topic", in: "query", schema: { type: "string" } }], responses: { 200: ok } } },
-    "/test/publish-inbound": { post: { tags: ["тестовое API"], summary: "Сообщение «из лаборатории» в lab.results (через gateway: /api/test/kafka/publish)", responses: { 202: ok } } },
+    "/test/publish-inbound": { post: { tags: ["тестовое API"], summary: "Сообщение «из алхимической лаборатории» в lab.results (через gateway: /api/test/kafka/publish)", responses: { 202: ok } } },
     "/reset": { post: { tags: ["тестовое API"], summary: "Очистить топики", responses: { 204: ok } } },
   },
   external: {
