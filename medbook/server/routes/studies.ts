@@ -1,13 +1,13 @@
 // /api/studies — исследования ЭКГ. Самый большой модуль приложения.
 //
 // Путь исследования:
-//   медсестра загружает ЭКГ → new
-//   кардиолог берёт в работу → in_progress (ставит метки, разбирает находки ИИ, пишет заключение)
-//   кардиолог отправляет на проверку → review
+//   сестра-травница загружает ЭКГ → new
+//   сердцевед берёт в работу → in_progress (ставит метки, разбирает находки ИИ, пишет заключение)
+//   сердцевед отправляет на проверку → review
 //   заведующая подписывает → signed (пациент получает уведомление и видит отчёт)
 //                или возвращает с комментарием → in_progress
 //   заведующая делает поправку подписанного → in_progress (старая версия сохраняется)
-//   медсестра / заведующая / админ отменяют новое исследование → cancelled
+//   сестра-травница / заведующая / смотритель отменяют новое исследование → cancelled
 import { Router } from "express";
 import multer from "multer";
 import { db, type Study, type User, type Patient, type Finding, type Marker, type Conclusion, type Priority, type Device } from "../db.js";
@@ -226,7 +226,7 @@ studiesRouter.post("/", requireRole("nurse", "admin"), (req, res, next) => {
   audit(req.user!.id, "study.create", "study", id, `${number}, ${PRIORITY_NAMES[priority as Priority]}`);
   if (priority !== "routine") {
     const cardios = db.prepare(`SELECT u.id FROM users u JOIN doctors d ON d.user_id = u.id
-      WHERE u.role = 'doctor' AND d.specialty = 'Кардиолог' AND u.blocked = 0`).all() as { id: number }[];
+      WHERE u.role = 'doctor' AND d.specialty = 'Сердцевед' AND u.blocked = 0`).all() as { id: number }[];
     for (const c of cardios) notify(c.id, `Новое исследование ${number}: ${PRIORITY_NAMES[priority as Priority]}`, `/studies/${id}`);
   }
   res.status(201).json(fullJson(req.user!, load(id)!));
@@ -263,7 +263,7 @@ studiesRouter.get("/:id/history", withStudy((req, res, s) => {
 // Взять в работу
 studiesRouter.post("/:id/take", withStudy((req, res, s) => {
   const u = req.user!;
-  if (!isCardiologist(u)) return deny(res, "Брать исследования в работу может только кардиолог");
+  if (!isCardiologist(u)) return deny(res, "Брать исследования в работу может только сердцевед");
   const takenByOther = s.status === "in_progress" && s.assigned_to !== u.id;
   if (s.status !== "new" && !(BUGS && takenByOther)) {
     return conflict(res, s.assigned_to && s.assigned_to !== u.id
@@ -274,11 +274,11 @@ studiesRouter.post("/:id/take", withStudy((req, res, s) => {
   res.json(fullJson(u, load(s.id)!));
 }));
 
-// Назначить другого врача (заведующая)
+// Назначить другого целителя (заведующая)
 studiesRouter.post("/:id/assign", requireRole("head"), withStudy((req, res, s) => {
   if (!isOpen(s)) return conflict(res, "Закрытое исследование переназначить нельзя");
   const doctor = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(req.body?.doctorId)) as User | undefined;
-  if (!doctor || !isCardiologist(doctor) || doctor.blocked) return res.status(400).json({ error: "Выберите кардиолога", fields: { doctorId: "Выберите кардиолога" } });
+  if (!doctor || !isCardiologist(doctor) || doctor.blocked) return res.status(400).json({ error: "Выберите сердцеведа", fields: { doctorId: "Выберите сердцеведа" } });
   const status = s.status === "new" ? "in_progress" : s.status;
   db.prepare("UPDATE studies SET assigned_to = ?, status = ? WHERE id = ?").run(doctor.id, status, s.id);
   audit(req.user!.id, "study.assign", "study", s.id, `→ ${doctor.name}`);
@@ -295,9 +295,9 @@ studiesRouter.post("/:id/cancel", requireRole("nurse", "head", "admin"), withStu
   res.json(fullJson(req.user!, load(s.id)!));
 }));
 
-// ---------- Работа врача ----------
+// ---------- Работа целителя ----------
 function mustEdit(req: import("express").Request, res: import("express").Response, s: Study) {
-  if (s.assigned_to !== req.user!.id) { deny(res, "Исследование назначено другому врачу"); return false; }
+  if (s.assigned_to !== req.user!.id) { deny(res, "Исследование назначено другому целителю"); return false; }
   if (s.status !== "in_progress") { conflict(res, "Редактировать можно только исследование в работе"); return false; }
   return true;
 }
@@ -331,7 +331,7 @@ studiesRouter.post("/:id/findings/:fid", withStudy((req, res, s) => {
   res.json({ id: Number(req.params.fid), decision });
 }));
 
-// Сохранение черновика заключения. version — какую версию врач видел.
+// Сохранение черновика заключения. version — какую версию целитель видел.
 // Если кто-то сохранил раньше (версия выросла) → 409, чтобы не затереть чужую правку
 studiesRouter.put("/:id/conclusion", withStudy((req, res, s) => {
   if (!mustEdit(req, res, s)) return;
@@ -424,7 +424,7 @@ studiesRouter.post("/:id/sign", requireRole("head"), withStudy((req, res, s) => 
   res.json(fullJson(req.user!, load(s.id)!));
 }));
 
-// Поправка подписанного заключения: снова в работу у того же врача, старая версия остаётся в истории
+// Поправка подписанного заключения: снова в работу у того же целителя, старая версия остаётся в истории
 studiesRouter.post("/:id/amend", requireRole("head"), withStudy((req, res, s) => {
   if (s.status !== "signed") return conflict(res, "Поправка возможна только для подписанного исследования");
   const reason = String(req.body?.reason ?? "").trim();

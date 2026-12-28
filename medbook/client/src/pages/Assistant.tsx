@@ -16,7 +16,7 @@ type Msg = { from: "user" | "bot"; text: string };
 
 export function Assistant() {
   const [messages, setMessages] = useState<Msg[]>([
-    { from: "bot", text: "Здравствуйте! Я помощник MedBook. Опишите, что вас беспокоит, — подскажу, к какому врачу записаться." },
+    { from: "bot", text: "Здравствуйте! Я помощник Лечебницы «Мандрагора». Опишите, что вас беспокоит, — подскажу, к какому целителю записаться." },
   ]);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -44,7 +44,7 @@ export function Assistant() {
     <section className="chat">
       <h1>ИИ-помощник</h1>
       <ModeSwitch />
-      <p className="muted">Подскажет, к какому врачу записаться. Не ставит диагноз и не назначает лечение.</p>
+      <p className="muted">Подскажет, к какому целителю записаться. Не ставит диагноз и не назначает лечение.</p>
       <div className="messages" role="log" aria-label="Переписка">
         {messages.map((m, i) => (
           <div key={i} className={`msg msg-${m.from}`} data-testid={m.from === "bot" ? "bot-message" : "user-message"}>{m.text}</div>

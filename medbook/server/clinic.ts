@@ -4,20 +4,20 @@ import { db, type User } from "./db.js";
 import { now } from "./dates.js";
 import { push } from "./realtime.js";
 
-// Кардиолог = врач, у которого в каталоге специальность «Кардиолог»
+// Сердцевед = целитель, у которого в каталоге специальность «Сердцевед»
 export function isCardiologist(u: User) {
   if (u.role !== "doctor") return false;
-  return !!db.prepare("SELECT id FROM doctors WHERE user_id = ? AND specialty = 'Кардиолог'").get(u.id);
+  return !!db.prepare("SELECT id FROM doctors WHERE user_id = ? AND specialty = 'Сердцевед'").get(u.id);
 }
 
-// Сотрудник кардио-отделения: видит все исследования и медкарты
+// Сотрудник Крыла сердечных недугов: видит все исследования и медкарты
 export const isEcgStaff = (u: User) => ["nurse", "head", "admin"].includes(u.role) || isCardiologist(u);
 
 // Пускает в модуль ЭКГ сотрудников отделения и пациентов (пациент дальше видит только своё)
 export function requireEcgAccess(req: Request, res: Response, next: NextFunction) {
   const u = req.user!;
   if (u.role === "patient" || isEcgStaff(u)) return next();
-  res.status(403).json({ error: "Модуль ЭКГ доступен только сотрудникам кардиологического отделения" });
+  res.status(403).json({ error: "Модуль ЭКГ доступен только сотрудникам Крыла сердечных недугов" });
 }
 
 export function requireStaff(req: Request, res: Response, next: NextFunction) {

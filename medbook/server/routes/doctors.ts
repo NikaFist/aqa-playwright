@@ -1,4 +1,4 @@
-// /api/doctors — каталог врачей: поиск, фильтр, сортировка, страницы. Смотреть можно без входа.
+// /api/doctors — каталог целителей: поиск, фильтр, сортировка, страницы. Смотреть можно без входа.
 import { Router } from "express";
 import { db, type Doctor, type Appointment } from "../db.js";
 import { ALL_TIMES, isValidDate, isWeekend } from "../dates.js";
@@ -14,7 +14,7 @@ const SORTS: Record<string, (a: Doctor, b: Doctor) => number> = {
   "-experience": (a, b) => b.experience - a.experience || a.name.localeCompare(b.name, "ru"),
 };
 
-// GET /api/doctors?search=ива&specialty=Терапевт&sort=-rating&page=1&limit=6
+// GET /api/doctors?search=ива&specialty=Лекарь&sort=-rating&page=1&limit=6
 doctorsRouter.get("/", (req, res) => {
   const search = String(req.query.search ?? "").trim();
   const specialty = String(req.query.specialty ?? "");
@@ -47,15 +47,15 @@ doctorsRouter.get("/specialties", (_req, res) => {
 
 doctorsRouter.get("/:id", (req, res) => {
   const doctor = db.prepare("SELECT * FROM doctors WHERE id = ?").get(Number(req.params.id));
-  if (!doctor) return res.status(404).json({ error: "Врач не найден" });
+  if (!doctor) return res.status(404).json({ error: "Целитель не найден" });
   res.json(doctor);
 });
 
-// Свободное время врача на дату. Специально медленный (0,3–1,5 с) — чтобы учиться ждать правильно
+// Свободное время целителя на дату. Специально медленный (0,3–1,5 с) — чтобы учиться ждать правильно
 doctorsRouter.get("/:id/slots", async (req, res) => {
   const id = Number(req.params.id);
   const date = req.query.date;
-  if (!db.prepare("SELECT id FROM doctors WHERE id = ?").get(id)) return res.status(404).json({ error: "Врач не найден" });
+  if (!db.prepare("SELECT id FROM doctors WHERE id = ?").get(id)) return res.status(404).json({ error: "Целитель не найден" });
   if (!isValidDate(date)) return res.status(400).json({ error: "date — дата в формате ГГГГ-ММ-ДД" });
 
   await new Promise(r => setTimeout(r, 300 + Math.random() * 1200));

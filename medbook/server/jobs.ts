@@ -108,7 +108,7 @@ export function startWorker() {
 
 export const runQueuedNow = () => db.prepare("UPDATE jobs SET run_at = ? WHERE status = 'queued'").run(iso()).changes;
 
-// Повторить упавшую задачу вручную (админ, страница «Интеграции»)
+// Повторить упавшую задачу вручную (смотритель, страница «Интеграции»)
 export function retryJob(id: number) {
   const r = db.prepare("UPDATE jobs SET status = 'queued', attempts = 0, run_at = ? WHERE id = ? AND status = 'failed'").run(iso(), id);
   if (r.changes) {

@@ -15,10 +15,10 @@ db.exec("PRAGMA foreign_keys = ON");
 export const SCHEMA_VERSION = 4;
 
 // Роли:
-//   patient — пациент; nurse — медсестра (снимает и загружает ЭКГ);
-//   doctor  — врач (кардиолог размечает ЭКГ и пишет заключение);
+//   patient — пациент; nurse — сестра-травница (снимает и загружает ЭКГ);
+//   doctor  — целитель (сердцевед размечает ЭКГ и пишет заключение);
 //   head    — заведующая отделением (проверяет и подписывает заключения);
-//   admin   — администратор системы.
+//   admin   — смотритель системы.
 export const ROLES = ["patient", "nurse", "doctor", "head", "admin"] as const;
 export type Role = typeof ROLES[number];
 
@@ -98,11 +98,11 @@ export function createTables() {
       expires_at TEXT NOT NULL,
       used       INTEGER NOT NULL DEFAULT 0
     );
-    -- Результаты анализов, пришедшие из лаборатории через Kafka (топик lab.results)
+    -- Результаты анализов, пришедшие из алхимической алхимической лаборатории через Kafka (топик lab.results)
     CREATE TABLE IF NOT EXISTS lab_results (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       patient_id  INTEGER NOT NULL REFERENCES patients(id),
-      external_id TEXT NOT NULL UNIQUE,      -- id результата в лаборатории (повтор сообщения не задвоит)
+      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической алхимической лаборатории (повтор сообщения не задвоит)
       test        TEXT NOT NULL,             -- название анализа
       value       REAL NOT NULL,
       unit        TEXT NOT NULL,
@@ -111,10 +111,10 @@ export function createTables() {
       received_at TEXT NOT NULL
     );
 
-    -- ===== Кардио-отделение =====
+    -- ===== Крыло сердечных недугов =====
 
     -- Медкарта пациента. Не то же самое, что учётная запись: у многих пациентов
-    -- нет входа в MedBook, их карту заводит медсестра. user_id — если вход есть.
+    -- нет входа в MedBook, их карту заводит сестра-травница. user_id — если вход есть.
     CREATE TABLE IF NOT EXISTS patients (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       mrn        TEXT NOT NULL UNIQUE,      -- номер медкарты: MK-000123
@@ -141,7 +141,7 @@ export function createTables() {
       patient_id   INTEGER NOT NULL REFERENCES patients(id),
       device_id    INTEGER NOT NULL REFERENCES devices(id),
       uploaded_by  INTEGER NOT NULL REFERENCES users(id),
-      assigned_to  INTEGER REFERENCES users(id),   -- врач, который взял в работу
+      assigned_to  INTEGER REFERENCES users(id),   -- целитель, который взял в работу
       priority     TEXT NOT NULL CHECK (priority IN ('routine', 'urgent', 'cito')),
       status       TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'review', 'signed', 'cancelled')),
       comment      TEXT,
@@ -156,7 +156,7 @@ export function createTables() {
       signed_by    INTEGER REFERENCES users(id),
       signed_at    TEXT
     );
-    -- Находки ИИ. Врач каждую принимает или отклоняет
+    -- Находки ИИ. Целитель каждую принимает или отклоняет
     CREATE TABLE IF NOT EXISTS ai_findings (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       study_id   INTEGER NOT NULL REFERENCES studies(id) ON DELETE CASCADE,
@@ -167,7 +167,7 @@ export function createTables() {
       end_ms     INTEGER,
       decision   TEXT CHECK (decision IN ('accepted', 'rejected'))
     );
-    -- Метки, которые врач ставит на кардиограмме
+    -- Метки, которые целитель ставит на кардиограмме
     CREATE TABLE IF NOT EXISTS markers (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       study_id   INTEGER NOT NULL REFERENCES studies(id) ON DELETE CASCADE,
@@ -176,7 +176,7 @@ export function createTables() {
       author_id  INTEGER NOT NULL REFERENCES users(id),
       created_at TEXT NOT NULL
     );
-    -- Заключение врача (одно на исследование). version растёт при каждом сохранении
+    -- Заключение целителя (одно на исследование). version растёт при каждом сохранении
     CREATE TABLE IF NOT EXISTS conclusions (
       study_id   INTEGER PRIMARY KEY REFERENCES studies(id) ON DELETE CASCADE,
       version    INTEGER NOT NULL DEFAULT 1,
@@ -273,10 +273,10 @@ export type Conclusion = {
 };
 
 // Что про пользователя можно отдавать наружу (без хэша пароля!)
-// ecgStaff — сотрудник кардио-отделения (медсестра, кардиолог, заведующая, админ): ему доступен модуль ЭКГ
+// ecgStaff — сотрудник Крыла сердечных недугов (сестра-травница, сердцевед, заведующая, смотритель): ему доступен модуль ЭКГ
 export function publicUser(u: User) {
   const cardiologist = u.role === "doctor" &&
-    !!db.prepare("SELECT id FROM doctors WHERE user_id = ? AND specialty = 'Кардиолог'").get(u.id);
+    !!db.prepare("SELECT id FROM doctors WHERE user_id = ? AND specialty = 'Сердцевед'").get(u.id);
   return { id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role,
            blocked: !!u.blocked, avatar: u.avatar, createdAt: u.created_at, twoFactor: !!u.totp_secret,
            ecgStaff: cardiologist || ["nurse", "head", "admin"].includes(u.role) };

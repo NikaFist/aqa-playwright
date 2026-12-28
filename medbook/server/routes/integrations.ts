@@ -1,5 +1,5 @@
 // /api/config — окружение и включённые фичи (для фронтенда, без входа)
-// /api/admin/integrations — состояние интеграций для админа: очередь задач, Kafka, фичи
+// /api/admin/integrations — состояние интеграций для смотрителя: очередь задач, Kafka, фичи
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth, requireRole } from "../auth.js";

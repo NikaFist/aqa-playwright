@@ -41,7 +41,7 @@ authRouter.post("/register", (req, res) => {
   const r = db.prepare("INSERT INTO users (email, password_hash, name, phone) VALUES (?, ?, ?, ?)")
     .run(normalized, bcrypt.hashSync(password, 8), name.trim(), phone || null);
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(r.lastInsertRowid)) as User;
-  // Новому пациенту сразу заводится медкарта (дату рождения и пол потом заполнит медсестра)
+  // Новому пациенту сразу заводится медкарта (дату рождения и пол потом заполнит сестра-травница)
   const p = db.prepare("INSERT INTO patients (mrn, full_name, phone, user_id, created_at) VALUES ('tmp', ?, ?, ?, ?)")
     .run(user.name, user.phone, user.id, now());
   db.prepare("UPDATE patients SET mrn = ? WHERE id = ?").run(mrn(Number(p.lastInsertRowid)), Number(p.lastInsertRowid));

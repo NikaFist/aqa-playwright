@@ -23,7 +23,7 @@ export async function openApp(path = "") {
   else await driver.url(url);
 }
 
-// Ближайший будний день (завтра или позже) — первая дата в ленте дат на экране врача
+// Ближайший будний день (завтра или позже) — первая дата в ленте дат на экране целителя
 export function nextWorkday() {
   const d = new Date();
   do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6);

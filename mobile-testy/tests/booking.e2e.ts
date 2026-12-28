@@ -1,7 +1,7 @@
 import { expect, driver } from "@wdio/globals";
 import { byTestId, byText, hideKeyboard, login, logoutIfNeeded, nextWorkday, openApp, resetDb, restartApp, scrollTo } from "../helpers/app.ts";
 
-describe("Запись к врачу", () => {
+describe("Запись к целителю", () => {
   before(async () => {
     await resetDb();
     await restartApp();
@@ -10,7 +10,7 @@ describe("Запись к врачу", () => {
     await byTestId("home-greeting").waitForDisplayed();
   });
 
-  it("поиск врача по фамилии", async () => {
+  it("поиск целителя по фамилии", async () => {
     await byTestId("tab-doctors").click();
     await byTestId("doctors-search").setValue("Мельник");
     await hideKeyboard();
@@ -26,7 +26,7 @@ describe("Запись к врачу", () => {
   });
 
   it("запись: дата → время → причина → системное окно «Вы записаны!»", async () => {
-    await openApp("/doctor/7");                              // глубокая ссылка: сразу на экран врача
+    await openApp("/doctor/7");                              // глубокая ссылка: сразу на экран целителя
     await byTestId(`date-${nextWorkday()}`).click();
     await byTestId("slot-15:30").waitForDisplayed({ timeout: 10_000 }); // сервер отдаёт время медленно
     await byTestId("slot-15:30").click();

@@ -25,7 +25,7 @@ export type Role = "patient" | "nurse" | "doctor" | "head" | "admin";
 export type User = {
   id: number; email: string; name: string; phone: string | null;
   role: Role; blocked: boolean; avatar: string | null;
-  ecgStaff: boolean; // сотрудник кардио-отделения: доступен модуль ЭКГ
+  ecgStaff: boolean; // сотрудник Крыла сердечных недугов: доступен модуль ЭКГ
   twoFactor: boolean; // включён вход в два шага (2FA)
 };
 export type Doctor = {
@@ -38,12 +38,12 @@ export type Appointment = {
   doctor: { id: number; name: string; specialty: string }; patient: { id: number; name: string };
 };
 
-export const ROLE_NAMES = { patient: "Пациент", nurse: "Медсестра", doctor: "Врач", head: "Заведующая", admin: "Администратор" } as const;
+export const ROLE_NAMES = { patient: "Пациент", nurse: "Сестра-травница", doctor: "Целитель", head: "Заведующая", admin: "Смотритель" } as const;
 export const STATUS_NAMES = { booked: "Запланирована", cancelled: "Отменена", done: "Состоялась" } as const;
 
 export const formatDate = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
-// ===== Кардио-отделение =====
+// ===== Крыло сердечных недугов =====
 export type Page<T> = { items: T[]; total: number; page: number; size: number; pages: number };
 export type StudyStatus = "new" | "in_progress" | "review" | "signed" | "cancelled";
 export type Priority = "cito" | "urgent" | "routine";

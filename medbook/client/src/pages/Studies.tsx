@@ -107,7 +107,7 @@ export function Studies() {
         <div className="table-wrap">
           <table className="cards" aria-label="Исследования">
             <thead>
-              <tr><th>Номер</th><th>Пациент</th><th>Срочность</th><th>Статус</th><th>Врач</th><th>Создано</th><th>Срок</th></tr>
+              <tr><th>Номер</th><th>Пациент</th><th>Срочность</th><th>Статус</th><th>Целитель</th><th>Создано</th><th>Срок</th></tr>
             </thead>
             <tbody>
               {data.items.map(s => (
@@ -116,7 +116,7 @@ export function Studies() {
                   <td data-label="Пациент">{s.patient.name}<br /><small className="muted">{s.patient.mrn}</small></td>
                   <td data-label="Срочность"><span className={`prio prio-${s.priority}`}>{PRIORITY[s.priority]}</span></td>
                   <td data-label="Статус"><span className={`status st-${s.status}`}>{STUDY_STATUS[s.status]}</span></td>
-                  <td data-label="Врач">{s.assignee?.name ?? <span className="muted">—</span>}</td>
+                  <td data-label="Целитель">{s.assignee?.name ?? <span className="muted">—</span>}</td>
                   <td data-label="Создано">{formatDateTime(s.createdAt)}</td>
                   <td data-label="Срок">{s.status === "signed" || s.status === "cancelled" ? "—" : <>{formatDateTime(s.dueAt)}{s.overdue && <span className="badge-overdue">просрочено</span>}</>}</td>
                 </tr>
@@ -140,7 +140,7 @@ function PatientStudies({ data }: { data: Page<StudyListItem> | null }) {
   return (
     <section>
       <h1>Мои ЭКГ</h1>
-      <p className="muted">Здесь появляются заключения, которые подписал врач.</p>
+      <p className="muted">Здесь появляются заключения, которые подписал целитель.</p>
       {!data && <div className="spinner" role="progressbar" aria-label="Загрузка" />}
       {data && !data.items.length && <p className="empty">Готовых заключений пока нет</p>}
       <ul className="grid" aria-label="Мои исследования">

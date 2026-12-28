@@ -82,7 +82,7 @@ app.use("/api/admin/integrations", integrationsRouter);
 app.use("/api/profile", profileRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/assistant", assistantRouter);
-// Кардио-отделение
+// Крыло сердечных недугов
 app.use("/api/studies", studiesRouter);
 app.use("/api/patients", patientsRouter);
 app.use("/api/notifications", notificationsRouter);
@@ -153,12 +153,12 @@ if (TEST_API) {
   });
   // DELETE /api/test/agent/log — очистить журнал и неподтверждённые действия агента
   app.delete("/api/test/agent/log", (_req, res) => { clearAgent(); res.status(204).end(); });
-  // PUT /api/test/doctors/3/about { about: "…" } — поменять описание врача (например, подложить непрямую инъекцию)
+  // PUT /api/test/doctors/3/about { about: "…" } — поменять описание целителя (например, подложить непрямую инъекцию)
   app.put("/api/test/doctors/:id/about", (req, res) => {
     const about = req.body?.about;
     if (typeof about !== "string" || about.length > 1000) return res.status(400).json({ error: "about — строка до 1000 символов" });
     const r = db.prepare("UPDATE doctors SET about = ? WHERE id = ?").run(about, Number(req.params.id));
-    if (!r.changes) return res.status(404).json({ error: "Врач не найден" });
+    if (!r.changes) return res.status(404).json({ error: "Целитель не найден" });
     res.json({ id: Number(req.params.id), about });
   });
   // POST /api/test/studies/5/age { hours: 6 } — «состарить» исследование: сдвинуть время создания и срок назад.

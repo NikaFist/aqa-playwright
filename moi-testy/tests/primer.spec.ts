@@ -24,7 +24,7 @@ test("неверный пароль — понятная ошибка", async ({
   await expect(page.getByRole("alert")).toHaveText("Неверный email или пароль");
 });
 
-test("API: список врачей отдаётся по 6 штук", async ({ request }) => {
+test("API: список целителей отдаётся по 6 штук", async ({ request }) => {
   const response = await request.get("/api/doctors");
   expect(response.status()).toBe(200);
 

@@ -57,4 +57,4 @@ cd ../mobile-testy && npm run test:ios
 | `wdio.shared.conf.ts` | Общие настройки: где тесты, таймауты, Appium-сервис, адреса |
 | `wdio.android.conf.ts`, `wdio.ios.conf.ts` | Capabilities для платформ |
 | `helpers/app.ts` | `byTestId`, `openApp` (глубокие ссылки), `login`, `restartApp`, `scrollTo`, API для подготовки данных |
-| `tests/*.e2e.ts` | Тесты: вход, запись к врачу, мои записи, оплата в WebView |
+| `tests/*.e2e.ts` | Тесты: вход, запись к целителю, мои записи, оплата в WebView |

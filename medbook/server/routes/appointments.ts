@@ -1,5 +1,5 @@
-// /api/appointments — записи к врачу. Только для вошедших.
-// Пациент видит свои записи, врач — записи к себе, админ — все.
+// /api/appointments — записи к целителю. Только для вошедших.
+// Пациент видит свои записи, целитель — записи к себе, смотритель — все.
 import { Router } from "express";
 import { db, type Appointment, type Doctor } from "../db.js";
 import { requireAuth, requireRole } from "../auth.js";
@@ -69,10 +69,10 @@ appointmentsRouter.post("/", requireRole("patient"), (req, res) => {
   const { doctorId, date, time, reason, sms } = req.body ?? {};
   const fields: Record<string, string> = {};
   const doctor = db.prepare("SELECT * FROM doctors WHERE id = ?").get(Number(doctorId)) as Doctor | undefined;
-  if (!doctor) fields.doctorId = "Врач не найден";
+  if (!doctor) fields.doctorId = "Целитель не найден";
   if (!isValidDate(date)) fields.date = "Дата в формате ГГГГ-ММ-ДД";
   else if (!BUGS && date < today()) fields.date = "Нельзя записаться на прошедшую дату";
-  else if (isWeekend(date)) fields.date = "В выходные врачи не принимают";
+  else if (isWeekend(date)) fields.date = "В выходные целители не принимают";
   if (!ALL_TIMES.includes(time)) fields.time = "Выберите время из расписания";
   if (typeof reason !== "string" || reason.trim().length < 3) fields.reason = "Опишите причину (минимум 3 символа)";
   else if (reason.length > 200) fields.reason = "Причина — не длиннее 200 символов";
@@ -111,7 +111,7 @@ appointmentsRouter.post("/:id/cancel", (req, res) => {
   res.json({ id: appt.id, status: "cancelled" });
 });
 
-// POST /api/appointments/:id/complete — врач отмечает, что приём прошёл
+// POST /api/appointments/:id/complete — целитель отмечает, что приём прошёл
 appointmentsRouter.post("/:id/complete", requireRole("doctor"), (req, res) => {
   const appt = db.prepare(`SELECT a.* FROM appointments a JOIN doctors d ON d.id = a.doctor_id
     WHERE a.id = ? AND d.user_id = ?`).get(Number(req.params.id), req.user!.id) as Appointment | undefined;

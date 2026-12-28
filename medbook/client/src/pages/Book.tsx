@@ -57,7 +57,7 @@ export function Book() {
   if (!doctor) return <div className="spinner" role="progressbar" aria-label="Загрузка" />;
   return (
     <section className="card narrow">
-      <h1>Запись к врачу</h1>
+      <h1>Запись к целителю</h1>
       <p><b>{doctor.name}</b> · {doctor.specialty} · {doctor.price} BYN</p>
       <form onSubmit={onSubmit} noValidate>
         <label>Дата приёма
@@ -69,7 +69,7 @@ export function Book() {
           <legend>Время</legend>
           {!date && <p className="muted">Сначала выберите дату</p>}
           {loadingSlots && <p className="muted" role="status">Загружаем свободное время…</p>}
-          {slots && !slots.length && <p className="empty">В этот день врач не принимает</p>}
+          {slots && !slots.length && <p className="empty">В этот день целитель не принимает</p>}
           <div className="slots">
             {slots?.map(s => (
               <label key={s.time} className={`slot ${s.free ? "" : "busy"}`}>

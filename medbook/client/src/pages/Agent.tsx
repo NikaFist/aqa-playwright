@@ -15,7 +15,7 @@ type Msg = { from: "user"; text: string } | { from: "agent"; text: string; data?
 
 export function Agent() {
   const [messages, setMessages] = useState<Msg[]>([
-    { from: "agent", text: "Здравствуйте! Я ИИ-агент MedBook. Могу сам найти врача, показать свободное время, записать вас на приём, отменить запись и показать ваши записи. Перед записью и отменой всегда спрошу подтверждение." },
+    { from: "agent", text: "Здравствуйте! Я ИИ-агент Лечебницы «Мандрагора». Могу сам найти целителя, показать свободное время, записать вас на приём, отменить запись и показать ваши записи. Перед записью и отменой всегда спрошу подтверждение." },
   ]);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -42,7 +42,7 @@ export function Agent() {
     <section className="chat">
       <h1>ИИ-агент</h1>
       <ModeSwitch />
-      <p className="muted">Сам выполняет действия от вашего имени: ищет врачей, смотрит свободное время, записывает и отменяет записи.</p>
+      <p className="muted">Сам выполняет действия от вашего имени: ищет целителей, смотрит свободное время, записывает и отменяет записи.</p>
       <div className="messages" role="log" aria-label="Переписка с агентом">
         {messages.map((m, i) => m.from === "user"
           ? <div key={i} className="msg msg-user" data-testid="user-message">{m.text}</div>
@@ -76,7 +76,7 @@ export function Agent() {
         <div ref={bottom} />
       </div>
       <form className="row" onSubmit={onSubmit}>
-        <input aria-label="Задание для агента" placeholder="Например: запиши меня к неврологу на завтра" value={text} maxLength={500} onChange={e => setText(e.target.value)} />
+        <input aria-label="Задание для агента" placeholder="Например: запиши меня к нервоведу на завтра" value={text} maxLength={500} onChange={e => setText(e.target.value)} />
         <button className="btn btn-main" disabled={thinking || !text.trim()}>Отправить</button>
       </form>
     </section>

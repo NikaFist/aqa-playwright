@@ -53,7 +53,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="assistant" element={<Protected><Assistant /></Protected>} />
               <Route path="assistant/agent" element={<Protected><Agent /></Protected>} />
               <Route path="playground" element={<Playground />} />
-              {/* Кардио-отделение */}
+              {/* Крыло сердечных недугов */}
               <Route path="studies" element={<Protected><EcgOnly><Studies /></EcgOnly></Protected>} />
               <Route path="studies/new" element={<Protected roles={["nurse", "admin"]}><StudyNew /></Protected>} />
               <Route path="studies/:id" element={<Protected><EcgOnly><StudyPage /></EcgOnly></Protected>} />

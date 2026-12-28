@@ -43,7 +43,7 @@ export function Doctors() {
 
   return (
     <section>
-      <h1>Врачи</h1>
+      <h1>Целители</h1>
       <div className="filters">
         <input type="search" placeholder="Поиск по имени" aria-label="Поиск по имени" value={typed} onChange={e => setTyped(e.target.value)} />
         <select aria-label="Специальность" value={specialty} onChange={e => update({ specialty: e.target.value })}>
@@ -63,7 +63,7 @@ export function Doctors() {
       {loading && <div className="spinner" role="progressbar" aria-label="Загрузка" />}
       {data && !data.items.length && <p className="empty">Никого не нашли. Попробуйте изменить поиск.</p>}
 
-      <ul className="grid" aria-label="Список врачей">
+      <ul className="grid" aria-label="Список целителей">
         {data?.items.map(d => (
           <li key={d.id} className="card doctor" data-testid="doctor-card">
             <h3><Link to={`/doctors/${d.id}`}>{d.name}</Link></h3>
