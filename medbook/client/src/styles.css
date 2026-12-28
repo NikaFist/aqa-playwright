@@ -1,6 +1,8 @@
+/* Оформление Лечебницы «Мандрагора»: пергамент, фиолетовые «чернила», золото. Контраст текста — не ниже 4.5:1 (WCAG AA) */
 :root {
-  --bg: #f4f7f6; --surface: #fff; --ink: #1d2433; --muted: #5b6475; --line: #dde3e1;
-  --accent: #0f766e; --accent-ink: #fff; --danger: #b42318; --ok-bg: #e6f3f1; --err-bg: #fdecea;
+  --bg: #f1e7d0; --surface: #fbf6ea; --ink: #2b2140; --muted: #625470; --line: #dccaa3;
+  --accent: #5b3fa8; --accent-ink: #fff; --danger: #a61b29; --ok-bg: #e8f1df; --err-bg: #f9e3e0;
+  --gold: #b8862e; --gold-soft: #e9d29a; --night: #1d1840; --display: "Cormorant SC", Georgia, "Times New Roman", serif;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg);
 }
 * { box-sizing: border-box; }
@@ -225,3 +227,48 @@ button[aria-pressed="true"] { background: var(--accent); color: #fff; border-col
 .agent-steps ol { margin: 4px 0 6px; padding-left: 20px; }
 .agent-steps code { font-size: 12px; word-break: break-all; }
 .agent-warning { color: var(--danger); margin-top: 2px; }
+
+
+/* ===================== Лечебница «Мандрагора» ===================== */
+body { background:
+  radial-gradient(120% 60% at 50% 0%, #f8f0dc 0%, transparent 60%),
+  radial-gradient(90% 70% at 100% 100%, #e6d6b0 0%, transparent 55%),
+  radial-gradient(90% 70% at 0% 100%, #eadcb9 0%, transparent 55%), var(--bg); min-height: 100vh }
+h1, h2 { font-family: var(--display); letter-spacing: .02em; color: #2a1f5c }
+h1 { font-size: 32px; font-weight: 700 }
+h2 { font-size: 22px; font-weight: 700 }
+h3 { color: #2a1f5c }
+a { color: var(--accent) }
+/* шапка — ночное небо и золотая вывеска */
+.header { background: linear-gradient(180deg, #2a1f5c, var(--night)); border-bottom: 2px solid var(--gold); box-shadow: 0 4px 18px #1d184033 }
+.header nav a, .header .user a, .header .user { color: #efe6ff }
+.header nav a.active { color: #ffd56b }
+.header .user .btn { background: transparent; color: #efe6ff; border-color: #ffd56b88 }
+.header .user .btn-main { background: linear-gradient(180deg, #ffe08a, #e9b544); color: #2a1c06 !important; border-color: #e9b544 }
+.logo { font-family: var(--display); font-size: 24px; letter-spacing: .03em; color: #ffd56b !important; text-shadow: 0 0 14px #ffd56b55 }
+.footer { color: var(--muted); font-style: italic }
+.footer::before { content: "✦ ✦ ✦"; display: block; color: var(--gold); letter-spacing: .6em; margin-bottom: 6px; font-style: normal }
+/* карточки — листы пергамента с золотой каймой */
+.card, .tile { background: linear-gradient(180deg, #fdf9ef, var(--surface)); border: 1px solid var(--line); box-shadow: 0 1px 0 #fff inset, 0 6px 18px #5a3e1a14; position: relative }
+.card::before { content: ""; position: absolute; inset: 5px; border: 1px solid #b8862e33; border-radius: 9px; pointer-events: none }
+.tile b { font-family: var(--display); color: var(--accent) }
+input, select, textarea { background: #fffdf7; border-color: #cdb98d }
+input:focus, select:focus, textarea:focus { outline: 2px solid #5b3fa866; outline-offset: 1px; border-color: var(--accent) }
+fieldset { border-color: var(--line) }
+/* кнопки */
+.btn { background: #fffdf7; border-color: #cdb98d; color: var(--ink) }
+.btn:hover:not(:disabled) { border-color: var(--gold) }
+.btn-main { background: linear-gradient(180deg, #6a4cc0, var(--accent)); border-color: #4a3290; box-shadow: 0 2px 0 #3a2575, 0 0 0 1px #ffd56b55 inset }
+.btn-main:hover:not(:disabled) { background: linear-gradient(180deg, #7657cc, #6345b4) }
+.btn-danger { background: #fffdf7 }
+.badge { background: #f6e6b8; color: #5a3e08 }
+/* главная гостя: баннер с замком */
+.hero { position: relative; padding: 70px 20px; margin: -24px -16px 10px; border-radius: 0 0 20px 20px; overflow: hidden; color: #fff8e6;
+  background: linear-gradient(180deg, #1d184099, #1d1840e6), url("/castle.webp") center 35% / cover }
+.hero h1 { color: #ffe9a8; font-size: 40px; text-shadow: 0 2px 8px #000a }
+.hero p { color: #f3eeff }
+.hero::after { content: "✦"; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); color: #ffd56b; font-size: 18px; text-shadow: 0 0 10px #ffd56b }
+.hero .btn:not(.btn-main) { background: #ffffff18; color: #fff8e6; border-color: #ffd56b88 }
+.hero .btn-main { background: linear-gradient(180deg, #ffe08a, #e9b544); color: #2a1c06 !important; border-color: #e9b544; box-shadow: 0 3px 0 #9a6f1c }
+/* таблицы */
+table th { color: #2a1f5c }
