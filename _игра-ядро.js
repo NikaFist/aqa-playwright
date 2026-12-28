@@ -90,8 +90,10 @@
     const d = document.createElement("div"); d.className = "g-toast"; d.textContent = text; d.setAttribute("role", "status");
     document.body.append(d);
     setTimeout(() => d.classList.add("out"), 1600); setTimeout(() => d.remove(), 2000);
+    if (window.GameFx) window.GameFx("toast", text); // звук (квест-шаблон), если есть
   }
   function confetti() {
+    if (window.GameFx) window.GameFx("confetti");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const box = document.createElement("div"); box.className = "g-confetti"; box.setAttribute("aria-hidden", "true");
     const colors = ["#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#a855f7", "#ec4899", "#facc15"];

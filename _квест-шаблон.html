@@ -229,6 +229,458 @@ textarea.code { min-height: 180px; font: 14px/1.45 ui-monospace, Menlo, monospac
 .seg2 a[aria-current] { background: var(--accent); color: var(--accent-ink) }
 h1.page { font: 700 22px/1.2 var(--display); margin: 0 }
 [hidden] { display: none !important }
+
+/* ================= мир «Академия автоматической магии» (_мир.json; без него — обычное оформление) ================= */
+html:root.world { --bg: #120f26; --surface: #1d1840; --ink: #f3eeff; --mute: #b4aad8; --line: #3b3272; --chip: #2a2356;
+  --accent: #ffd56b; --accent-ink: #2a1c06; --hint: #ffb86b; --hint-bg: #2c2142; --good: #6fe3b0; --bad: #ff8090;
+  --boss: #4ed1a1; --boss-bg: #0f2a2a; --magic: #a98bff; --display: "Lora", Georgia, serif; --script: "Cormorant SC", "Lora", Georgia, serif; color-scheme: dark }
+html.world body { background: #0b0918 }
+/* фон: рисованная сцена (art/bg, иначе замок), размытая и затемнённая — как задник в игре */
+.backdrop { position: fixed; inset: -40px; z-index: -1; background-size: cover; background-position: center 35%; filter: blur(10px) saturate(1.25) brightness(.5); transform: scale(1.08) }
+.backdrop::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(120% 70% at 50% 40%, transparent 0%, #0b0918cc 75%, #0b0918 100%), linear-gradient(#0b091800 0%, #0b091866 60%, #0b0918cc 100%) }
+html.world .card, html.world .g-card, html.world .side, html.world .hit, html.world .srow { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px) }
+html.world .lbl { text-shadow: 0 1px 3px #000, 0 0 12px #0b0918 }
+html.world .hud { background: color-mix(in srgb, #0b0918 70%, transparent); border-bottom-color: #ffffff14 }
+html.world .hud-main, html.world .hud-ico { background: linear-gradient(180deg, #2a2258, #1d1840); border-color: #4a3f8a }
+html.world .hud-main .ri { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 26px;
+  background: radial-gradient(#4a3a8a, #221a48); border: 2px solid var(--accent); box-shadow: 0 0 12px #ffd56b66 }
+html.world #h-rank { font: 700 17px/1.1 var(--script); letter-spacing: 0 } @media (min-width: 1000px) { html.world #h-rank { font-size: 20px } } html.world #h-rank, html.world .gold { background: linear-gradient(180deg, #fff6cf 0%, #ffd56b 45%, #c08a2c 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+html.world .meter i, html.world .g-meter i, html.world .sprog i { background: linear-gradient(90deg, var(--magic), var(--accent)); box-shadow: 0 0 8px #ffd56b88 }
+html.world .btn.main { background: linear-gradient(180deg, #ffe08a, #e9b544); border-color: #e9b544; box-shadow: 0 4px 0 #9a6f1c, 0 0 18px #ffd56b44 }
+html.world .fab { box-shadow: 0 4px 0 #9a6f1c, 0 10px 30px #000a, 0 0 24px #ffd56b55 }
+html.world .card, html.world .g-card { background: linear-gradient(180deg, #241d52d9, #19143cd9); border-color: #ffffff1f; box-shadow: 0 10px 30px #0006 }
+html.world .srow { background: #1d1840c0; border-color: #ffffff1a }
+html.world .side { background: linear-gradient(90deg, #2c2152d0, #221a46c0); border: 1px solid #ffd56b66 }
+html.world .side b { font: 700 19px/1.15 var(--script); color: var(--accent); letter-spacing: .02em }
+.art { display: block; width: 100%; height: 100%; object-fit: cover }
+.emo { line-height: 1 }
+.art.hero { transform: scale(1.5); transform-origin: 50% 24% } /* в круглой рамке — лицо крупно */
+.art.mentor { transform: scale(1.3); transform-origin: 50% 32% }
+/* шапка карты: замок + наставник */
+.castle { margin: -12px -16px 0; height: 170px; background-size: cover; background-position: center 30%; position: relative;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent) }
+html.world .maphead h1 { font: 700 34px/1.02 var(--script); letter-spacing: .01em; background: linear-gradient(180deg, #fff6cf 0%, #ffd56b 45%, #b47c22 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 #3a2508) drop-shadow(0 0 16px #ffd56b40) }
+.mentor { display: flex; gap: 10px; align-items: flex-end }
+.mentor .m-ava { flex: none; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 34px;
+  background: radial-gradient(#4a3a8a, #221a48); border: 2px solid var(--accent) }
+.mentor .m-say { position: relative; background: #f3eeff; color: #1d1840; border-radius: 14px 14px 14px 4px; padding: 8px 12px; font-size: 14.5px; line-height: 1.35 }
+.mentor .m-say b { display: block; font-size: 12px; color: #6c58b8 }
+/* карта */
+html.world .dot { border-radius: 50%; border: 4px solid transparent; color: #e9e2ff; font: 700 19px/1 var(--script);
+  background: radial-gradient(circle at 50% 35%, #3b3175, #15102e 70%) padding-box,
+              conic-gradient(from 210deg, #f2f2ff, #8f8aa8, #d9d6ea, #5e5a75, #c9c6dc, #f2f2ff) border-box;
+  box-shadow: 0 0 0 2px #0b0918, 0 6px 14px #000a, inset 0 2px 6px #ffffff22 }
+html.world .dot > .dn { display: block }
+html.world .dot .bd { right: -3px; bottom: -3px }
+html.world .node.done .dot, html.world .node.cur .dot, html.world .node.open .dot {
+  background: radial-gradient(circle at 50% 35%, #4a3a8a, #1a1440 70%) padding-box,
+              conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box; color: #ffe9a8 }
+html.world .node.done .dot { background: radial-gradient(circle at 50% 35%, #ffeeb0, #d49a32 70%) padding-box,
+              conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box; color: #3a2508 }
+html.world .node.cur .dot { box-shadow: 0 0 0 2px #0b0918, 0 0 0 6px #ffd56b40, 0 0 30px #ffd56baa, 0 6px 14px #000a }
+html.world .node.locked .dot { filter: saturate(.4) brightness(.8); opacity: 1 }
+html.world .node.cur .lbl b { color: var(--accent) }
+@media (prefers-reduced-motion: no-preference) { html.world .node.cur .dot { animation: none } }
+.herotok { position: absolute; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 34px; z-index: 3;
+  border: 2px solid var(--accent); background: radial-gradient(#4a3a8a, #221a48); box-shadow: 0 0 16px #ffd56b88 }
+@media (prefers-reduced-motion: no-preference) { .herotok { animation: hbob 1.8s ease-in-out infinite } @keyframes hbob { 50% { translate: 0 -6px } } }
+html.world .node.boss .dot { width: 96px; height: 96px; border-radius: 50%; transform: none; overflow: visible; font-size: 52px; padding: 0;
+  border: 5px solid transparent; background: radial-gradient(#173f39, #0a1a18) padding-box, conic-gradient(from 210deg, #d9fff0, #2c8f6e, #8ff5cf, #145c47, #6fe3b0, #d9fff0) border-box;
+  box-shadow: 0 0 0 2px #0b0918, 0 0 30px #4ed1a188, 0 8px 18px #000a }
+html.world .node.boss .dot .pic { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center }
+html.world .node.boss.locked .dot { opacity: 1; filter: none }
+html.world .node.boss.locked .dot .pic { filter: grayscale(.55) brightness(.75) }
+html.world .node.boss .dot .bd { transform: none; top: auto; bottom: -4px; right: -6px; font-size: 24px }
+html.world .node.boss .lbl b { font: 700 21px/1.1 var(--script); color: #8ff5cf; letter-spacing: .02em }
+@media (prefers-reduced-motion: no-preference) { html.world .node.boss.open .dot { animation: menace 2.2s ease-in-out infinite }
+  @keyframes menace { 50% { box-shadow: 0 0 0 4px #120f26, 0 0 44px #4ed1a1 } } }
+
+/* живая карта */
+.fx { position: absolute; inset: 0 -16px; pointer-events: none; overflow: hidden }
+.fx .region { position: absolute; left: 0; right: 0; background-size: cover; background-position: center; opacity: .5; filter: saturate(1.1) brightness(.75);
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-composite: intersect }
+@media (max-width: 999px) { .fx .region { -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent) } }
+.fx .star { position: absolute; width: var(--z); height: var(--z); border-radius: 50%; background: #fff; opacity: .5 }
+.fx .mote { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 8px 2px #ffd56b99; opacity: 0 }
+.fx .glow { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(var(--c), transparent 68%); opacity: .55; mix-blend-mode: screen }
+.sparks { position: absolute; width: 0; height: 0; z-index: 1 }
+.sparks i { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 6px 2px #ffd56b; opacity: 0 }
+.herotok.walk { transition: left 1.5s cubic-bezier(.45, 0, .25, 1), top 1.5s cubic-bezier(.45, 0, .25, 1); animation: none }
+html.world .node:active .dot { scale: .94 }
+@media (prefers-reduced-motion: no-preference) {
+  .fx .star { animation: twinkle var(--d) ease-in-out var(--w) infinite }
+  @keyframes twinkle { 0%, 100% { opacity: .15 } 50% { opacity: .9 } }
+  .fx .mote { animation: drift var(--d) ease-in-out var(--w) infinite }
+  @keyframes drift { 0% { opacity: 0; transform: translate(0, 0) } 20% { opacity: .9 } 100% { opacity: 0; transform: translate(var(--dx), -120px) } }
+  .fx .glow { animation: breathe var(--d) ease-in-out var(--w) infinite alternate } @keyframes breathe { from { opacity: .3; scale: .85 } to { opacity: .7; scale: 1.1 } }
+  .sparks i { animation: spark 2.3s ease-out var(--w) infinite }
+  @keyframes spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) } 25% { opacity: 1 } 100% { opacity: 0; transform: rotate(calc(var(--a) + 40deg)) translateY(-62px) scale(.4) } }
+  svg .flow { animation: flow 1.6s linear infinite } @keyframes flow { to { stroke-dashoffset: -23 } }
+}
+@media (prefers-reduced-motion: reduce) { .fx .mote, .sparks { display: none } }
+
+/* ---- раскладка: телефон — одна колонка, компьютер — три ---- */
+.mgrid { display: flex; flex-direction: column; gap: 14px }
+.mcol { display: flex; flex-direction: column; gap: 14px }
+.desk { display: none !important }
+.herocard, .bosscard { color: var(--ink); text-decoration: none; align-items: center; text-align: center; gap: 8px }
+.hc-pic { width: 150px; height: 150px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 80px; margin-top: 4px;
+  border: 5px solid transparent; background: radial-gradient(#4a3a8a, #221a48) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box;
+  box-shadow: 0 0 0 2px #0b0918, 0 0 36px #ffd56b55, 0 10px 24px #000a }
+.hc-pic .art.hero { transform: scale(1.25) }
+.hc-k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); font-weight: 600 }
+.hc-name { font: 700 30px/1.05 var(--script) }
+.herocard .g-meter { width: 100% }
+.hc-row, .bc-hp { display: flex; justify-content: space-between; width: 100%; font-size: 13.5px; color: var(--mute); font-variant-numeric: tabular-nums }
+.bosscard .bportrait { width: 190px; height: 190px; font-size: 100px; border: 5px solid transparent;
+  background: radial-gradient(#173f39, #0a1a18) padding-box, conic-gradient(from 210deg, #d9fff0, #2c8f6e, #8ff5cf, #145c47, #6fe3b0, #d9fff0) border-box }
+.bc-name { font: 700 26px/1.05 var(--script); color: #8ff5cf; letter-spacing: .02em }
+.bosscard .bossline { font-size: 14px }
+.hpbar.boss i { background: linear-gradient(90deg, #1fa37a, #7af0c4) }
+@media (min-width: 1000px) {
+  html.world .hud-in { max-width: 1280px }
+  html.world .wrap.wide { max-width: 1280px; padding-inline: 32px }
+  .wrap.wide .desk { display: flex !important }
+  .wrap.wide .castle { display: none }
+  .wrap.wide .maphead { text-align: center; padding: 18px 0 6px }
+  html.world .wrap.wide .maphead h1 { font-size: 54px }
+  .mgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 36px; align-items: start }
+  .mcol { position: sticky; top: 96px }
+  .wrap.wide .fab { width: 380px }
+  .backdrop { filter: blur(4px) saturate(1.2) brightness(.5) }
+  html.world .wrap:not(.wide) { max-width: 780px }
+}
+
+/* рисованные значки */
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: none; stroke: url(#gline); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #ffd56b55); flex: none }
+.hud-ico .ic { width: 26px; height: 26px }
+.hud-fire .ic { width: 20px; height: 20px; margin-right: 2px }
+.hud-fire.off .ic { filter: grayscale(1) }
+.dot .bd .ic { width: 20px; height: 20px; vertical-align: 0; filter: drop-shadow(0 2px 2px #000a) }
+.node.boss .dot .bd .ic { width: 28px; height: 28px }
+.side .ico .ic { width: 34px; height: 34px }
+.g-fire .flame .ic { width: 40px; height: 40px }
+.btn.main .ic { stroke: #3a2508; filter: none } .btn.main .ic-play path { fill: #3a2508 }
+#sb-map .ic { width: 24px; height: 24px }
+.kind .ic { width: 18px; height: 18px }
+.g-card h2 .ic, h1.page .ic { width: 22px; height: 22px }
+
+/* битва */
+.hpwrap { position: relative; width: 100%; display: block }
+.hpbar i[style*="--to"] { width: var(--to) }
+@media (prefers-reduced-motion: no-preference) {
+  .hpbar i[style*="--to"] { animation: hpdrop 1.1s cubic-bezier(.3, 0, .2, 1) 1.2s both }
+  @keyframes hpdrop { from { width: var(--from) } to { width: var(--to) } }
+  .bosshero.enter .bportrait { animation: bossin .9s cubic-bezier(.2, 1.3, .4, 1) both }
+  @keyframes bossin { 0% { transform: scale(.4); filter: blur(10px) brightness(3); opacity: 0 } 60% { filter: blur(0) brightness(1.6); opacity: 1 } 100% { transform: scale(1); filter: none } }
+  .bosshero.enter { animation: shake .45s ease-in-out .75s }
+  @keyframes shake { 20% { translate: -7px 2px } 40% { translate: 6px -3px } 60% { translate: -4px 1px } 80% { translate: 3px 0 } }
+  .bosshero.enter .bportrait::after { content: ""; position: absolute; inset: -30px; border-radius: 50%; border: 3px solid #8ff5cf; animation: ring .9s ease-out .25s both; pointer-events: none }
+  @keyframes ring { from { transform: scale(.6); opacity: 1 } to { transform: scale(1.35); opacity: 0 } }
+  .dmg { animation: dmg 1.6s ease-out 1.4s both }
+  @keyframes dmg { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6) } 25% { opacity: 1; transform: translate(-50%, -14px) scale(1.25) } 100% { opacity: 0; transform: translate(-50%, -38px) } }
+  .hitcard.hit .hp-pic { animation: hitflash .5s ease-out .7s }
+  @keyframes hitflash { 30% { filter: brightness(2.5) saturate(0); translate: 5px 0 } 60% { translate: -4px 0 } }
+}
+.bportrait { position: relative; overflow: visible }
+.bportrait > .art, .bportrait > .emo { border-radius: 50%; overflow: hidden }
+.bportrait.won > .art { filter: grayscale(.9) brightness(.7) }
+.stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg); padding: 4px 14px; border: 3px solid #ff8090; color: #ff8090;
+  font: 700 22px var(--script); letter-spacing: .08em; text-transform: uppercase; background: #1a0b12cc; border-radius: 8px; box-shadow: 0 0 20px #ff809066 }
+.dmg { position: absolute; left: 50%; top: -26px; color: #ff8090; font: 700 22px var(--display); text-shadow: 0 2px 0 #3a0b14, 0 0 12px #ff809099; pointer-events: none; opacity: 0 }
+.hitcard { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; background: #0f2a2acc; border: 1px solid #4ed1a166 }
+.hitcard .hp-pic { width: 72px; height: 72px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 40px; border: 3px solid var(--boss) }
+.hitcard .hc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px }
+.hitcard b { font: 700 19px var(--script); color: #8ff5cf }
+.nextcard .np { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 2px solid var(--boss) }
+
+/* ---- шаг: читать как книгу заклинаний ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .wrap.pg-next > * { animation: pgnext .42s cubic-bezier(.2, .8, .2, 1) both }
+  .wrap.pg-prev > * { animation: pgprev .42s cubic-bezier(.2, .8, .2, 1) both }
+  .wrap.pg-fade > * { animation: pgfade .45s ease-out both }
+  .wrap.pg-next > :nth-child(3), .wrap.pg-prev > :nth-child(3) { animation-delay: .04s }
+  @keyframes pgnext { from { opacity: 0; transform: translateX(48px) rotateY(-8deg); filter: blur(4px) } }
+  @keyframes pgprev { from { opacity: 0; transform: translateX(-48px) rotateY(8deg); filter: blur(4px) } }
+  @keyframes pgfade { from { opacity: 0; transform: translateY(14px) } }
+  html.world .doc > * { animation: rise .5s ease-out both }
+  html.world .doc > :nth-child(1) { animation-delay: .12s } html.world .doc > :nth-child(2) { animation-delay: .2s }
+  html.world .doc > :nth-child(3) { animation-delay: .28s } html.world .doc > :nth-child(4) { animation-delay: .36s }
+  html.world .doc > :nth-child(5) { animation-delay: .44s } html.world .doc > :nth-child(n+6) { animation-delay: .5s }
+  html.world .doc li { animation: rise .45s ease-out both } html.world .doc li:nth-child(2) { animation-delay: .08s } html.world .doc li:nth-child(3) { animation-delay: .16s }
+  html.world .doc li:nth-child(4) { animation-delay: .24s } html.world .doc li:nth-child(n+5) { animation-delay: .3s }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+  .sbanner { animation: bannerin 1.2s ease-out both } @keyframes bannerin { from { background-size: 125%; filter: brightness(1.6) } }
+}
+.wrap { perspective: 1200px }
+html.world #step { padding: 0 0 18px; overflow: hidden }
+html.world #step > .kind, html.world #step > #body { padding-inline: 20px }
+html.world #step > .kind { padding-top: 16px }
+.sbanner { height: 120px; background-size: 115%; background-position: center 40%; position: relative; margin-bottom: -6px;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); transition: background-size .6s }
+.sbanner span { position: absolute; left: 20px; top: 14px; font: 700 13px var(--script); letter-spacing: .16em; text-transform: uppercase; color: #ffe9a8; text-shadow: 0 1px 3px #000 }
+html.world .kind { color: #c9b8ff; letter-spacing: .14em }
+html.world .card h2 { font: 700 25px/1.2 var(--script); letter-spacing: .01em; color: #ffe9a8; margin-top: 2px }
+html.world .card h2::after { content: ""; display: block; width: 120px; height: 10px; margin-top: 8px;
+  background: radial-gradient(circle, #ffd56b 0 2.5px, transparent 3px) center/12px 10px no-repeat, linear-gradient(90deg, transparent, #ffd56b99 30%, #ffd56b99 70%, transparent) center/100% 1px no-repeat }
+html.world .doc { font: 400 17.5px/1.75 "Lora", Georgia, serif; color: #e4dcf2; max-width: 62ch }
+html.world .doc p { margin: 0 0 14px } html.world .doc p, html.world .doc li { line-height: 1.75 }
+html.world .doc strong, html.world .doc b { color: #ffe3a0; font-weight: 600 }
+html.world .doc em { color: #d8c9ff }
+html.world .doc h3 { font: 700 20px/1.25 var(--script); color: #ffd56b; letter-spacing: .02em; margin: 26px 0 10px }
+html.world .doc h4 { font: 600 17px/1.3 var(--display); color: #e9ddff; margin: 18px 0 6px }
+html.world .doc ul { list-style: none; padding-left: 4px }
+html.world .doc ul > li { position: relative; padding-left: 24px; margin-bottom: 8px }
+html.world .doc ul > li::before { content: "✦"; position: absolute; left: 0; top: .05em; color: #ffd56b; font-size: 13px; text-shadow: 0 0 8px #ffd56b88 }
+html.world .doc ol { padding-left: 24px } html.world .doc ol > li::marker { color: #ffd56b; font-weight: 700; font-family: var(--script) }
+html.world .doc code { background: #3a2f6e; color: #f0e6ff; border: 1px solid #ffffff14 }
+html.world .doc pre { background: #0d0b1e; border: 1px solid #ffffff14; box-shadow: inset 0 0 20px #0008 }
+html.world .doc blockquote { border-left: 3px solid #ffd56b; background: linear-gradient(90deg, #ffd56b14, transparent); border-radius: 0 12px 12px 0; color: #efe6ff }
+html.world .doc table th { background: #2a2356 } html.world .doc th, html.world .doc td { border-color: #ffffff1a }
+html.world .doc details { border-color: #ffffff1f; background: #ffffff06 }
+html.world .doc summary { color: #ffd56b }
+html.world .k-th .doc > p:first-child::first-letter, html.world .k-bonus .doc > p:first-child::first-letter {
+  float: left; font: 700 54px/.82 var(--script); color: #ffd56b; margin: 6px 10px 0 0; text-shadow: 0 0 14px #ffd56b66 }
+/* «Задача» — письмо на пергаменте */
+html.world #step.story { background: linear-gradient(180deg, #f4e7c8, #e9d6ab); border-color: #b8925a; box-shadow: 0 12px 34px #000a, inset 0 0 50px #b8925a55 }
+html.world #step.story .kind { color: #7a5a2a }
+html.world #step.story .say { background: #00000010; border-color: #7a5a2a55; color: #3b2a17 }
+html.world #step.story .doc, html.world .story .doc blockquote { color: #3b2a17 }
+html.world #step.story .doc strong, html.world #step.story .doc b { color: #6b3a10 }
+html.world #step.story .doc em { color: #5a3b1a }
+html.world #step.story .doc blockquote { background: none; border-left-color: #a8742a }
+html.world #step.story .doc ul > li::before { color: #a8742a; text-shadow: none }
+html.world #step.story .sbanner { filter: sepia(.5) brightness(.95) }
+html.world #step.story .ic { stroke: #7a5a2a; filter: none }
+
+/* ---- письмо с совой ---- */
+.lscene { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0 10px; text-align: center }
+.owl { width: 120px; height: 120px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 70px;
+  border: 4px solid transparent; background: radial-gradient(#4a3a8a, #221a48) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box; box-shadow: 0 0 30px #ffd56b55 }
+.ltitle { font: 700 24px/1.2 var(--script); color: #ffe9a8; margin: 6px 0 4px }
+.lhint { margin: 0; font-size: 14px }
+.env { position: relative; width: 270px; height: 176px; margin: 18px 0 4px; border: 0; padding: 0; cursor: pointer; border-radius: 8px;
+  background: linear-gradient(160deg, #f6e9c9, #e4cd99); box-shadow: 0 18px 40px #000b, inset 0 0 30px #b8925a66; perspective: 600px }
+.env::before { content: ""; position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(to top right, transparent 49.5%, #d9be86 50%) left bottom/50% 60% no-repeat, linear-gradient(to top left, transparent 49.5%, #d9be86 50%) right bottom/50% 60% no-repeat; opacity: .7 }
+.flap { position: absolute; left: 0; right: 0; top: 0; height: 62%; background: linear-gradient(#ead7aa, #dcc38c); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top; transition: transform .6s ease-in .25s; filter: drop-shadow(0 3px 2px #0003) }
+.seal { position: absolute; left: 50%; top: 62%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; display: grid; place-items: center; z-index: 2;
+  background: radial-gradient(circle at 40% 35%, #e0506a, #9c1c33 60%, #6e0f20); box-shadow: 0 4px 10px #0008, inset 0 -3px 6px #0006, inset 0 3px 6px #ffffff33; transition: transform .35s, opacity .35s .2s }
+.seal .ic { width: 30px; height: 30px; stroke: #ffc2cc; filter: none } .seal .ic path[fill] { fill: #ffc2cc }
+.env.opening .seal { transform: scale(1.3) rotate(-20deg); opacity: 0 }
+.env.opening .flap { transform: rotateX(180deg) }
+@media (prefers-reduced-motion: no-preference) {
+  .lscene .owl { animation: owlin 1.1s cubic-bezier(.2, .9, .3, 1.2) both }
+  @keyframes owlin { from { transform: translate(160px, -180px) rotate(25deg) scale(.5); opacity: 0 } }
+  .env { animation: envin .7s ease-out .6s both, envbob 3s ease-in-out 1.4s infinite } @keyframes envin { from { transform: translateY(40px) scale(.9); opacity: 0 } } @keyframes envbob { 50% { translate: 0 -5px } }
+  .seal { animation: sealpulse 1.6s ease-in-out 1.4s infinite } @keyframes sealpulse { 50% { box-shadow: 0 4px 10px #0008, 0 0 0 8px #e0506a33, inset 0 -3px 6px #0006 } }
+  .env.opening { animation: none }
+  .letter.unfold { animation: unfold .7s cubic-bezier(.2, .8, .2, 1) both } @keyframes unfold { from { transform: translateY(60px) scaleY(.6); opacity: 0; filter: brightness(1.4) } }
+  .letter.sent .l-owl { animation: owlaway 1.6s ease-in .6s both } @keyframes owlaway { to { transform: translate(220px, -260px) rotate(-20deg) scale(.4); opacity: 0 } }
+}
+.letter { position: relative; padding: 22px 22px 20px; border-radius: 6px; color: #3b2a17; font: 400 17px/1.65 "Lora", Georgia, serif;
+  background: linear-gradient(180deg, #f6eacd, #ead6a9); box-shadow: 0 16px 40px #000b, inset 0 0 60px #b8925a66; display: flex; flex-direction: column; gap: 12px; transform-origin: top }
+.letter::before { content: ""; position: absolute; inset: 8px; border: 1px solid #b8925a77; border-radius: 3px; pointer-events: none }
+.l-head { font: 700 13px var(--script); letter-spacing: .18em; text-transform: uppercase; color: #8a6430; display: flex; gap: 8px; align-items: center }
+.l-head .ic { stroke: #8a6430; filter: none }
+.l-hello { margin: 0; font: italic 600 21px/1.3 "Lora", serif; color: #4a2f12 }
+.l-text { margin: 0 }
+.letter .g-steps i { background: #c9ad78 } .letter .g-steps i.self { background: #3f8f5a } .letter .g-steps i.miss { background: #b3263a } .letter .g-steps i.now { background: #8a6430 }
+.letter .g-small { color: #7a5a2a }
+.letter .g-q { font: 600 20px/1.35 "Lora", serif; color: #2a1a08 }
+.letter .answer { background: #00000010; border: 1px dashed #b8925a }
+html.world .letter .doc { color: #3b2a17; font-size: 16.5px } html.world .letter .doc strong, html.world .letter .doc b { color: #6b3a10 } html.world .letter .doc em { color: #5a3b1a }
+html.world .letter .doc ul > li::before { color: #a8742a; text-shadow: none } html.world .letter .doc code { background: #00000014; color: #3b2a17; border-color: #8a643044 }
+.letter .btn:not(.main) { background: transparent; border-color: #8a643088; color: #4a2f12 }
+.letter .btn:not(.main) .ic { stroke: #6b4a12; filter: none }
+.l-sign { display: flex; gap: 12px; align-items: center; justify-content: flex-end; text-align: right; font-style: italic; color: #5a3b1a; margin-top: 6px }
+.l-sign b { font: 700 18px var(--script); font-style: normal; color: #4a2f12 }
+.l-owl { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 30px; border: 2px solid #b8925a; flex: none }
+.lcandle { flex-direction: row; align-items: center; gap: 14px } .lcandle .flame .ic { width: 42px; height: 42px }
+
+/* ---- рюкзак в мире ---- */
+html.world .g-card.side { flex-direction: row; align-items: center; text-decoration: none }
+details.more summary { cursor: pointer; color: #ffd56b; font-weight: 600; padding: 6px 0 }
+details.more[open] summary { margin-bottom: 10px }
+.btabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none }
+.btabs::-webkit-scrollbar { display: none }
+.btabs a { flex: none; display: flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 999px; text-decoration: none; color: #f3eeff; font-size: 14px; font-weight: 600;
+  background: #241d52cc; border: 1px solid #ffd56b44; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.btabs .ic { width: 18px; height: 18px }
+.bh { display: flex; align-items: center; gap: 10px; margin: 0 }
+html.world .g-card h2.bh { font: 700 22px/1.1 var(--script); color: #ffe9a8; letter-spacing: .02em }
+.bh .ic { width: 26px; height: 26px } .bh small { margin-left: auto; font: 500 13px var(--body); color: var(--mute); letter-spacing: 0 }
+.beasts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.beast { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 10px; border-radius: 16px; text-decoration: none; color: var(--ink);
+  background: #120f26aa; border: 1px solid #ffffff14 }
+.bpic { position: relative; width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; display: grid; place-items: center; font-size: 64px; margin-bottom: 6px;
+  border: 3px solid transparent; background: radial-gradient(#173f39, #0a1a18) padding-box, conic-gradient(from 210deg, #d9fff0, #2c8f6e, #8ff5cf, #145c47, #6fe3b0, #d9fff0) border-box }
+.bpic .art { border-radius: 9px }
+.beast.locked .bpic .art, .beast.locked .bpic .emo { filter: grayscale(.85) brightness(.55) }
+.beast.locked .bpic { background: linear-gradient(#0b0918, #0b0918) padding-box, linear-gradient(#5e5a75, #2a2740) border-box }
+.beast.won .bpic .art { filter: grayscale(.6) brightness(.8) sepia(.2) }
+.beast.open { border-color: #4ed1a188; box-shadow: 0 0 24px #4ed1a144 }
+.beast .stamp { font-size: 15px; padding: 3px 10px }
+.blk { position: absolute; inset: 0; display: grid; place-items: center } .blk .ic { width: 38px; height: 38px }
+.bnum { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); font-weight: 600 }
+.beast b { font: 700 17px/1.15 var(--script); color: #8ff5cf } .beast.locked b { color: #b4aad8 }
+.beast small { font-size: 12px; color: var(--mute); line-height: 1.3 } .beast .bst { color: #d8ccff } .beast.open .bst { color: #8ff5cf } .beast.won .bst { color: #ffb3bf }
+.beast .hpbar { margin: 4px 0 2px; height: 6px }
+.medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px }
+.medalb { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px }
+.mring { position: relative; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px;
+  border: 4px solid transparent; background: radial-gradient(circle at 50% 35%, #4a3a8a, #1a1440 70%) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box;
+  box-shadow: 0 0 0 2px #0b0918, 0 0 18px #ffd56b55 }
+.memo { font-size: 32px; line-height: 1 }
+.medalb:not(.got) .mring { background: radial-gradient(#221c44, #120f26) padding-box, conic-gradient(from 210deg, #8f8aa8, #3e3a55, #8f8aa8, #2a2740, #8f8aa8) border-box; box-shadow: 0 0 0 2px #0b0918 }
+.medalb:not(.got) .memo { filter: grayscale(1) brightness(.35) contrast(1.4); opacity: .7 }
+.mlk { position: absolute; right: -6px; bottom: -6px } .mlk .ic { width: 22px; height: 22px }
+.medalb b { font-size: 13px; line-height: 1.2; font-weight: 600 } .medalb:not(.got) b { color: var(--mute) }
+.medalb small { font-size: 11.5px; color: var(--mute); line-height: 1.25 }
+.trophs { display: flex; flex-direction: column; gap: 10px }
+.troph { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; color: #3b2a17;
+  background: linear-gradient(180deg, #efe0bd, #e0c893); box-shadow: inset 0 0 24px #b8925a66 }
+.troph b { display: block; font: 700 16px/1.2 var(--script); color: #4a2f12 } .troph small { display: block; font: italic 14px/1.35 "Lora", serif; color: #5a3b1a }
+.tico { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #00000014 }
+.tico .ic { width: 28px; height: 28px } .tico.scrollc .ic { stroke: #8a6430; filter: none }
+.troph.found { background: linear-gradient(180deg, #2c2152, #1d1840); color: var(--ink); border: 1px solid #ffd56b77; box-shadow: 0 0 20px #ffd56b33 }
+.troph.found b { color: #ffe9a8 } .troph.found small { color: var(--mute) } .troph.found .tico { background: #ffd56b22 }
+.chestnext { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: linear-gradient(90deg, #ffd56b1f, transparent); border: 1px solid #ffd56b55 }
+.chestnext > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px } .chestnext b { font: 700 18px/1.2 var(--script); color: #ffe9a8 }
+.cbig .ic { width: 58px; height: 58px }
+@media (prefers-reduced-motion: no-preference) { .cbig .ic { animation: chestglow 2.4s ease-in-out infinite } @keyframes chestglow { 50% { filter: drop-shadow(0 0 12px #ffd56b) } } }
+.chests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.chestr { display: flex; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #ffffff10 }
+.chestr b { display: block; font-size: 14.5px; font-weight: 600 } .chestr small { display: block; font-size: 13px; color: var(--mute) }
+.cico .ic { width: 30px; height: 30px } .chestr:not(.got) .cico .ic { filter: grayscale(.7) brightness(.7) }
+.chron { background: linear-gradient(180deg, #f6eacd, #ead6a9) !important; color: #3b2a17; border-color: #b8925a !important }
+html.world .chron h2.bh { color: #4a2f12 } .chron .bh .ic { stroke: #8a6430; filter: none } .chron .bh small { color: #7a5a2a }
+.chron ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-family: "Lora", serif }
+.chron li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding-bottom: 8px; border-bottom: 1px dashed #b8925a88 }
+.chron li b { color: #6b3a10; grid-row: span 2 } .chron li small { color: #7a5a2a; font-size: 12.5px }
+@media (min-width: 700px) { .beasts { grid-template-columns: repeat(4, minmax(0, 1fr)) } .medals { grid-template-columns: repeat(5, minmax(0, 1fr)) } }
+
+/* ---- экран главы: оглавление книги ---- */
+.sn { display: none }
+html.world .chhead h1, html.world .chhead .k, html.world .chhead .sprog { display: none }
+@media (min-width: 1000px) { .chhero h1 { font-size: 34px } }
+.chhero { position: relative; margin: 0 -16px; min-height: 230px; display: flex; align-items: flex-end; gap: 12px; padding: 20px 20px 18px; background-size: cover; background-position: center 40%; overflow: hidden }
+.chhero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #0b091833 0%, #0b0918aa 55%, #0b0918 100%) }
+.chh-in { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px }
+.chh-num { font: 700 14px var(--script); letter-spacing: .3em; text-transform: uppercase; color: #ffd56b; text-shadow: 0 1px 3px #000 }
+.chhero h1 { margin: 0; font: 700 25px/1.1 var(--script); color: #fff3d0; text-shadow: 0 2px 4px #000, 0 0 20px #0b0918; text-wrap: balance }
+.chh-boss { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #cfe; text-shadow: 0 1px 2px #000 }
+.chh-boss b { color: #8ff5cf; font-weight: 600 }
+.cb-pic { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 18px; border: 2px solid var(--boss); flex: none }
+.ring { position: relative; width: 78px; height: 78px; flex: none; filter: drop-shadow(0 0 10px #0008) }
+.ring .rb { fill: #0b0918cc; stroke: #ffffff22; stroke-width: 6 }
+.ring .rf { fill: none; stroke: url(#gline); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 40px 40px; transition: stroke-dashoffset 1s }
+.ring text { fill: #ffe9a8; font: 700 17px var(--script) }
+@media (prefers-reduced-motion: no-preference) { .ring .rf { animation: ringin 1.2s ease-out .3s both } @keyframes ringin { from { stroke-dashoffset: 213.6 } } }
+@media (min-width: 1000px) { .chhero { margin: 0; border-radius: 18px; min-height: 280px } }
+html.world .groups { gap: 22px }
+html.world .group h3 { display: flex; align-items: center; gap: 10px; font: 700 15px var(--script); letter-spacing: .14em; color: #ffd56b; margin-bottom: 8px }
+html.world .group h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #ffd56b88, transparent) }
+html.world .group h3 .ic { width: 18px; height: 18px }
+html.world .slist { gap: 2px }
+html.world .srow { background: transparent; border: 0; border-radius: 10px; min-height: 46px; padding: 8px 10px; backdrop-filter: none; -webkit-backdrop-filter: none }
+html.world .srow:hover { background: #ffffff08 }
+html.world .srow .sn { display: block; width: 24px; flex: none; text-align: right; font: 600 14px "Lora", serif; font-variant-numeric: lining-nums tabular-nums; color: #8f84b8 }
+html.world .srow .st { font: 400 16px/1.35 "Lora", serif; color: #e4dcf2; display: flex; gap: 8px; align-items: baseline }
+html.world .srow .st::after { content: ""; flex: 1; min-width: 20px; border-bottom: 1px dotted #ffffff30; transform: translateY(-4px) }
+html.world .srow .si { order: 3; width: 22px } html.world .srow .sx { order: 2 }
+html.world .srow .si .ic { width: 18px; height: 18px }
+html.world .srow.done .st { color: #b9aed8 } html.world .srow.done .sn { color: #ffd56b }
+html.world .srow.cur { background: linear-gradient(90deg, #ffd56b22, transparent); border: 0; box-shadow: inset 3px 0 0 #ffd56b }
+html.world .srow.cur .st { color: #ffe9a8; font-weight: 600 } html.world .srow.cur .sn { color: #ffd56b }
+html.world .srow.locked { opacity: .5 }
+
+.fx .region.real { opacity: .78; filter: saturate(1.1) brightness(.85) }
+/* ---- сцена нового звания ---- */
+.rankup { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 42%, #2b1f5aee, #07060ff5 70%); overflow: hidden }
+.ru-rays { position: absolute; left: 50%; top: 42%; width: 1400px; height: 1400px; margin: -700px; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, #ffd56b26 0deg 6deg, transparent 6deg 18deg); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 55%); mask-image: radial-gradient(circle, #000 0%, transparent 55%) }
+.ru-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; width: min(400px, 100%) }
+.ru-k { font: 700 14px var(--script); letter-spacing: .3em; text-transform: uppercase; color: #ffd56b }
+.ru-pic { width: 210px; height: 210px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 110px; margin: 8px 0;
+  border: 6px solid transparent; background: radial-gradient(#4a3a8a, #221a48) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box;
+  box-shadow: 0 0 0 3px #0b0918, 0 0 60px #ffd56b99 }
+.ru-pic .art.hero { transform: scale(1.25) }
+.ru-name { font: 700 40px/1.05 var(--script) }
+.ru-real { color: var(--mute); font-size: 15px }
+.ru-gift { display: flex; gap: 12px; align-items: center; text-align: left; margin: 8px 0 6px; padding: 12px 14px; border-radius: 14px; background: #ffd56b1a; border: 1px solid #ffd56b66; width: 100% }
+.ru-gift .ic { width: 40px; height: 40px; flex: none } .ru-gift small { display: block; color: var(--mute); font-size: 12px } .ru-gift b { color: #ffe9a8; font-weight: 600 }
+.rankup.out { opacity: 0; transition: opacity .4s }
+@media (prefers-reduced-motion: no-preference) {
+  .ru-rays { animation: rays 30s linear infinite, raysin 1s ease-out both } @keyframes rays { to { transform: rotate(360deg) } } @keyframes raysin { from { opacity: 0 } }
+  .rankup { animation: ruin .5s ease-out both } @keyframes ruin { from { opacity: 0 } }
+  .ru-pic { animation: rupic 1.1s cubic-bezier(.2, 1.3, .4, 1) .25s both } @keyframes rupic { from { transform: scale(.3) rotate(-20deg); filter: brightness(3) blur(8px); opacity: 0 } }
+  .ru-k, .ru-name, .ru-real, .ru-gift, #ru-ok { animation: rise .6s ease-out both } .ru-name { animation-delay: .8s } .ru-real { animation-delay: .9s } .ru-gift { animation-delay: 1.1s } #ru-ok { animation-delay: 1.3s }
+}
+/* праздник значка — в цветах мира */
+html.world .g-banner { background: linear-gradient(180deg, #2c2152f5, #1d1840f5); color: var(--ink); border: 1px solid #ffd56b88; box-shadow: 0 10px 30px #000a, 0 0 30px #ffd56b44 }
+html.world .g-banner .big { font: 700 20px/1.2 var(--script); color: #ffe9a8 }
+html.world .g-banner button { background: linear-gradient(180deg, #ffe08a, #e9b544); color: #2a1c06 }
+
+/* ---- вопросы и практика ---- */
+html.world .qtext { font: 500 23px/1.35 "Lora", serif; color: #fff3d0; text-wrap: pretty }
+html.world .k-q #body::before, html.world .k-en #body::before { content: "❦"; display: block; text-align: center; color: #ffd56b; font-size: 20px; margin: -2px 0 6px; text-shadow: 0 0 12px #ffd56b88 }
+html.world textarea { background: #0d0b1ecc; color: #f0e8ff; border: 1px solid #ffd56b33; border-radius: 14px; font: 400 16.5px/1.55 "Lora", serif; padding: 14px 16px; box-shadow: inset 0 2px 12px #0008 }
+html.world textarea::placeholder { color: #8f84b8; font-style: italic }
+html.world textarea:focus { outline: none; border-color: #ffd56b99; box-shadow: inset 0 2px 12px #0008, 0 0 0 3px #ffd56b22, 0 0 18px #ffd56b33 }
+html.world textarea.code { font: 14px/1.5 ui-monospace, Menlo, monospace; background: #07060fe6 }
+html.world .keys button { background: #1d1840; border-color: #ffffff1f; color: #e9ddff }
+html.world .where { background: linear-gradient(90deg, #ffd56b14, #ffffff05); border-left: 3px solid #ffd56b; border-radius: 0 12px 12px 0; color: #e4dcf2 }
+html.world .where b { color: #ffd56b }
+html.world .reveal { background: #ffb86b12; border: 1px dashed #ffb86b66 }
+html.world .answer { background: #ffffff08; border: 1px solid #ffffff14 }
+html.world .answer > h3, html.world .fb h3, html.world .reveal > h3 { font: 700 13px var(--script); letter-spacing: .14em; color: #ffd56b }
+html.world .fb { border-top: 0; padding: 14px 16px; border-radius: 14px; background: #0d0b1e99; border: 1px solid #ffffff14 }
+html.world .fb .v { font: 700 24px/1.1 var(--script); letter-spacing: .02em }
+html.world .fb .item { border-left-color: #ffd56b88 }
+html.world .donebox { background: linear-gradient(90deg, #6fe3b022, transparent); border: 1px solid #6fe3b055; color: #8ff5cf }
+html.world .st { color: #b4aad8 }
+@media (prefers-reduced-motion: no-preference) { html.world .fb { animation: rise .6s ease-out both } html.world .fb .v { animation: verdict .7s cubic-bezier(.2, 1.4, .4, 1) .1s both }
+  @keyframes verdict { from { transform: scale(.6); opacity: 0; filter: brightness(2) } } }
+/* ---- справочник и повторение ---- */
+html.world h1.page { font: 700 30px/1.1 var(--script); color: #ffe9a8; display: flex; align-items: center; gap: 10px }
+html.world .seg2 { background: #1d1840cc; border-color: #ffd56b44; backdrop-filter: blur(10px) }
+html.world .seg2 a { color: #e9ddff } html.world .seg2 a[aria-current] { background: linear-gradient(180deg, #ffe08a, #e9b544); color: #2a1c06 }
+html.world .search { background: #0d0b1ecc; border-color: #ffd56b33; color: #f0e8ff; border-radius: 14px; box-shadow: inset 0 2px 10px #0008 }
+html.world .search:focus { outline: none; border-color: #ffd56b99; box-shadow: 0 0 0 3px #ffd56b22 }
+html.world .hit { background: #1d1840c0; border-color: #ffffff14; backdrop-filter: blur(8px) }
+html.world .hit b { font: 600 16.5px/1.3 "Lora", serif; color: #fff3d0 } html.world .hit small { color: #ffd56b; letter-spacing: .04em }
+html.world .hit mark { background: #ffd56b44; color: #fff }
+
+/* живость */
+.herocard, .bosscard, .beast { transition: transform .25s ease-out }
+.tilted { transition: transform .08s linear }
+@media (prefers-reduced-motion: no-preference) {
+  .mentor .m-ava { animation: owlidle 5s ease-in-out infinite; transform-origin: 50% 90% }
+  @keyframes owlidle { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) translateY(-2px) } 28% { transform: rotate(4deg) } 36% { transform: rotate(0) } 70% { transform: translateY(-3px) } }
+  .mentor .m-say { animation: rise .6s ease-out .4s both }
+  .bportrait > .art { animation: breathe2 4.5s ease-in-out infinite } @keyframes breathe2 { 50% { transform: scale(1.04) } }
+}
+/* экран босса */
+.bportrait { width: 168px; height: 168px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 92px; margin: 4px auto 0;
+  background: radial-gradient(#173f39, #0a1a18); border: 4px solid var(--boss); box-shadow: 0 0 40px #4ed1a177 }
+.bossline { font-style: italic; margin: 0; padding: 10px 14px; border-radius: 12px; background: #0006; text-align: left; width: 100% }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; width: 100% }
+.vs .f { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; min-width: 0 }
+.vs .f .p { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 40px; background: radial-gradient(#4a3a8a, #221a48); border: 2px solid var(--accent) }
+.vs .f.b .p { border-color: var(--boss); background: radial-gradient(#173f39, #0a1a18) }
+.vs .x { font: 700 20px var(--display); color: var(--accent) }
+.hpbar { display: block; width: 100%; height: 9px; border-radius: 99px; background: #fff2; overflow: hidden }
+.hpbar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--magic), var(--accent)) }
+.vs .f.b .hpbar i { background: linear-gradient(90deg, #1fa37a, #7af0c4) }
+html.world .bosshero h1 { font: 700 30px/1.05 var(--script); color: #8ff5cf; letter-spacing: .02em; text-shadow: 0 0 18px #4ed1a166 }
+/* рюкзак */
+.g-rank .ico.pic { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 48px; flex: none;
+  background: radial-gradient(#4a3a8a, #221a48); border: 3px solid var(--accent); box-shadow: 0 0 18px #ffd56b55 }
+html.world .g-rank .name { font: 700 27px/1.1 var(--script); color: var(--accent) }
+html.world .g-card h2 { font-family: var(--display) }
 </style>
 
 <header class="hud"><div class="hud-in">
@@ -250,6 +702,151 @@ h1.page { font: 700 22px/1.2 var(--display); margin: 0 }
 <script>__MARKED__</script>
 <script>
 const G = __GAME__;
+const W = G.world || null; // мир (оформление): имена, тексты, картинки
+if (W) document.documentElement.classList.add("world");
+if (W && G.art && (G.art.bg || G.art.castle)) { const d = document.createElement("div"); d.className = "backdrop"; d.style.backgroundImage = `url('${G.art.bg || G.art.castle}')`; document.body.prepend(d) }
+const pic = (name, emoji) => G.art && G.art[name] ? `<img class="art ${name.replace(/-\d+$/, "")}" src="${G.art[name]}" alt="" loading="lazy">` : `<span class="emo">${emoji}</span>`;
+const rk = i => W ? { icon: W.ranks[i].icon, name: W.ranks[i].name, real: G.ranks[i].name, art: W.ranks[i].art, xp: G.ranks[i].xp } : { ...G.ranks[i], real: "", art: "" };
+const bs = b => W ? { emoji: W.bosses[b.n - 1].emoji, name: W.bosses[b.n - 1].name, art: W.bosses[b.n - 1].art, line: W.bosses[b.n - 1].line, real: b.name }
+                  : { emoji: b.icon, name: b.name, art: "", line: "", real: "" };
+const heroPic = () => { const s = Game.stats(), r = rk(rankOf(G.official.xp + s.xp)); return pic(r.art, W ? W.hero.emoji : r.icon) };
+
+// ---- рисованные значки вместо эмодзи (только в мире): золотые SVG, подставляются после каждой отрисовки ----
+const ICONS = {
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/><path d="M8 8.6a3.2 3.2 0 0 1 2.6-1.4" stroke-width="1.4"/>',
+  map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  sound: '<path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="url(#gfill)"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4M18.6 5.8a8.8 8.8 0 0 1 0 12.4"/>',
+  check: '<circle cx="12" cy="12" r="9.5" fill="url(#gfill)" stroke="#6b4a12" stroke-width="1"/><path d="m7.6 12.4 3 3 5.8-6.4" stroke="#2a1c06" stroke-width="2.4"/>',
+  swords: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>',
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="url(#gfill)" stroke="none"/>',
+  lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.2" fill="url(#gfill)" stroke="#6b4a12" stroke-width="1"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.2v2.6" stroke="#2a1c06" stroke-width="2"/>',
+  letter: '<rect x="2.5" y="5.5" width="19" height="13.5" rx="2"/><path d="m3 6.5 9 7 9-7"/><circle cx="12" cy="14.2" r="2.6" fill="#b3263a" stroke="#ff9aa8" stroke-width=".8"/>',
+  candle: '<path d="M12 2.5c2 2.2 2.4 4 0 6-2.4-2-2-3.8 0-6z" fill="url(#gflame)" stroke="none"/><rect x="8.8" y="10" width="6.4" height="10" rx="1.2"/><path d="M12 8.6V10M6 21h12"/>',
+  scroll: '<path d="M8 20.5h11a2 2 0 0 0 2-2V17H10v1.5a2 2 0 1 1-4 0V5.5a2 2 0 1 0-4 0V8h4"/><path d="M19 17V5.5a2 2 0 0 0-2-2H4"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M9 7.5h7M9 11h5"/>',
+  orb: '<circle cx="12" cy="10" r="6.8"/><path d="M6.5 21h11M8.6 16.2 7.5 21M15.4 16.2l1.1 4.8"/><path d="M9.3 8.4a3.4 3.4 0 0 1 2.8-1.7" stroke-width="1.4"/>',
+  wand: '<path d="M4 20 14.5 9.5"/><path d="M18 2.5l1 2.3 2.3 1-2.3 1L18 9.2l-1-2.4-2.3-1 2.3-1z" fill="url(#gfill)" stroke="none"/><path d="M11 4.5v2M20 13v2M9.5 5.5h3M19 14h2" stroke-width="1.3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/><path d="M3 12h18M4.5 7.5h15M4.5 16.5h15" stroke-width="1.3"/>',
+  flag: '<path d="M5 22V3.5"/><path d="M5 4h12.5l-2.4 4.2 2.4 4.3H5z" fill="url(#gfill)"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  crown: '<path d="M3 18.5h18l-1.8-10-4.6 3.8L12 5l-2.6 7.3-4.6-3.8z" fill="url(#gfill)"/><path d="M4 21.5h16"/>',
+  bag: '<path d="M5.5 8.5h13l1 12.5h-15z"/><path d="M9 8.5V6.5a3 3 0 0 1 6 0v2M9.5 13h5"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="url(#gfill)"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4M12 14v3.5M8.5 21h7M9.5 17.5h5V21h-5z"/>',
+  chest: '<path d="M3.5 10.5h17V20h-17z"/><path d="M3.5 10.5V8a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v2.5"/><path d="M3.5 13.5h17M12 12v4" stroke-width="1.4"/><rect x="10.3" y="12.2" width="3.4" height="3.6" rx=".8" fill="url(#gfill)"/>',
+  chestopen: '<path d="M3.5 12.5h17V20h-17z"/><path d="M4.5 12.5 3 6.5l15-3.5 2.5 9.5"/><path d="M3.5 15h17" stroke-width="1.4"/><path d="M9 9.5l1-2M12.5 9l.2-2.3M15.5 9.6l1-1.8" stroke-width="1.3"/>',
+  medal: '<circle cx="12" cy="14.5" r="6" fill="url(#gfill)"/><path d="M8.5 9.6 6 3h4l2 4.5M15.5 9.6 18 3h-4l-2 4.5"/><path d="m12 11.6.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" stroke="#6b4a12" stroke-width=".9"/>',
+  quill: '<path d="M20 3c-6 1-11 5-13.5 12L5 20"/><path d="M20 3c-.5 5-4 9.5-11 11.5"/><path d="M9 14.5 7 12.5" stroke-width="1.3"/><path d="M4 21h8"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5z"/>',
+  cog: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>',
+};
+const EMO = { "🔎": "search", "🗺": "map", "🔊": "sound", "✅": "check", "⚔": "swords", "▶": "play", "🔒": "lock", "✉": "letter", "🕯": "candle",
+  "📜": "scroll", "📖": "book", "🧠": "orb", "🧰": "wand", "🛠": "wand", "🇬🇧": "globe", "🏁": "flag", "🔧": "star", "🏆": "crown", "🎒": "bag" };
+const EMO_RE = new RegExp("(" + Object.keys(EMO).sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\uFE0F?", "g");
+const ic = name => `<svg class="ic ic-${name}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+if (W) document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gline" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffd56b"/><stop offset="1" stop-color="#c08a2c"/></linearGradient>
+  <linearGradient id="gfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#f2c255"/><stop offset="1" stop-color="#b47c22"/></linearGradient>
+  <radialGradient id="gflame" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffd56b"/><stop offset="1" stop-color="#ff7a2a"/></radialGradient></defs></svg>`);
+function iconize(root) {
+  if (!W || !root) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+    n.parentElement.closest(".doc, textarea, pre, code, input, svg, .g-a, .answer, .reveal") ? NodeFilter.FILTER_REJECT : (EMO_RE.lastIndex = 0, EMO_RE.test(n.data)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+  const list = []; while (tw.nextNode()) list.push(tw.currentNode);
+  for (const n of list) {
+    const span = document.createElement("span"); span.className = "icw";
+    span.innerHTML = esc(n.data).replace(EMO_RE, (m, e) => ic(EMO[e]));
+    n.replaceWith(...span.childNodes);
+  }
+}
+
+// ---- звук: синтез в браузере (Web Audio), без файлов; выключатель — рюкзак → Настройки ----
+const Sfx = (() => {
+  let ctx = null, master = null;
+  const on = () => lsGet("quest-sfx", true);
+  function ac() {
+    if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); master = ctx.createGain(); master.gain.value = .5;
+      const d = ctx.createDelay(); d.delayTime.value = .18; const fb = ctx.createGain(); fb.gain.value = .25; // лёгкое эхо, как в зале
+      master.connect(ctx.destination); master.connect(d); d.connect(fb); fb.connect(d); d.connect(ctx.destination) }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function tone(f, t, dur, { type = "sine", vol = .3, to = 0, att = .01 } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(t, dur, { vol = .3, from = 3000, to = 300, q = 1 } = {}) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = b;
+    f.type = "lowpass"; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t);
+  }
+  const S = {
+    chime(t) { [1318.5, 1975.5, 2637].forEach((f, i) => tone(f, t + i * .07, .9, { vol: .16 })) },                 // +XP, верный ответ
+    step(t) { noise(t, .16, { vol: .08, from: 5000, to: 800 }); tone(880, t, .12, { vol: .04, type: "triangle" }) }, // листнуть страницу
+    sparkle(t) { [1568, 1760, 2093, 2349, 2794].forEach((f, i) => tone(f, t + i * .06, .5, { vol: .07, type: "triangle" })) }, // героиня идёт
+    boss(t) { tone(55, t, 1.6, { type: "sawtooth", vol: .22, to: 41, att: .25 }); tone(82.4, t + .05, 1.4, { type: "square", vol: .06, to: 61 , att: .3 });
+      noise(t, 1.4, { vol: .18, from: 400, to: 60, q: 4 }); tone(110, t + .9, .6, { vol: .12, to: 55 }) },          // появление босса
+    hit(t) { noise(t, .35, { vol: .35, from: 6000, to: 200 }); tone(180, t, .4, { vol: .35, to: 45 }); tone(1200, t + .02, .25, { vol: .06, type: "triangle", to: 600 }) }, // удар
+    fanfare(t) { [523.3, 659.3, 784, 1046.5].forEach((f, i) => { tone(f, t + i * .12, i === 3 ? 1.2 : .35, { type: "triangle", vol: .16 }); tone(f / 2, t + i * .12, .35, { vol: .06 }) }) }, // праздник
+  };
+  // ---- музыка Академии: генеративная — медленные аккорды + музыкальная шкатулка; по умолчанию выключена ----
+  const mOn = () => lsGet("quest-music", false);
+  let mBus = null, mTimer = null, mNext = 0, mStep = 0;
+  const CH4 = [[50, 57, 62, 65, 69], [46, 53, 58, 62, 65], [43, 50, 55, 58, 62], [45, 52, 57, 61, 64]]; // Dm · B♭ · Gm · A (MIDI)
+  const SCALE = [62, 64, 65, 67, 69, 72, 74, 76, 77, 79, 81]; // ре минор, шкатулка
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function pad(notes, t, dur) {
+    for (const m of notes) for (const det of [-6, 6]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.value = hz(m - 12); o.detune.value = det;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + 2.5); g.gain.setValueAtTime(.018, t + dur - 2); g.gain.linearRampToValueAtTime(0, t + dur + 1.5);
+      o.connect(g); g.connect(mBus); o.start(t); o.stop(t + dur + 1.6);
+    }
+  }
+  function bell(m, t) {
+    for (const [mul, v] of [[1, .05], [2, .018], [3.01, .008]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = hz(m) * mul;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2 / mul);
+      o.connect(g); g.connect(mBus); o.start(t); o.stop(t + 2.4);
+    }
+  }
+  function tick() {
+    const beat = 60 / 66 / 2; // восьмые, 66 ударов в минуту
+    while (mNext < ctx.currentTime + .5) {
+      const bar = Math.floor(mStep / 16) % CH4.length, pos = mStep % 16;
+      if (pos === 0) pad(CH4[bar].slice(0, 3), mNext, beat * 16);
+      const chordTones = CH4[bar].map(m => m + 12);
+      if (Math.random() < (pos % 4 === 0 ? .7 : .28)) {
+        const pool = Math.random() < .5 ? chordTones.filter(m => m >= 62) : SCALE;
+        bell(pool[Math.floor(Math.random() * pool.length)], mNext + (Math.random() - .5) * .02);
+      }
+      mNext += beat; mStep++;
+    }
+  }
+  function music(state) {
+    if (!state) { clearInterval(mTimer); mTimer = null; if (mBus) { const b = mBus; b.gain.setTargetAtTime(0, ctx.currentTime, .6); setTimeout(() => b.disconnect(), 3000); mBus = null } return }
+    if (mTimer || !ac()) return;
+    mBus = ctx.createGain(); mBus.gain.value = 0; mBus.gain.setTargetAtTime(.9, ctx.currentTime, 1.5);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600; mBus.connect(lp); lp.connect(master);
+    mNext = ctx.currentTime + .2; mStep = 0; tick(); mTimer = setInterval(tick, 200);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) music(false); else if (mOn()) music(true) });
+  return { play(name) { if (!on() || !ac() || !S[name]) return; S[name](ctx.currentTime + .02) }, on, mOn, music }; // play("_unlock") — только включить звук
+})();
+window.GameFx = (kind, text) => { if (kind === "toast" && /XP|верно|выполнен/i.test(text || "")) Sfx.play("chime"); if (kind === "confetti") Sfx.play("fanfare") };
+addEventListener("pointerdown", () => { if (Sfx.on()) Sfx.play("_unlock"); if (Sfx.mOn()) Sfx.music(true) }, { once: true }); // iPhone: звук разрешён только после касания
+
+// ---- битва: полоска силы босса падает от прошлого значения к новому ----
+function hpBar(b, to, cls = "") {
+  const seen = lsGet("boss-hp", {}), from = seen[b.n] ?? 100;
+  seen[b.n] = to; lsSet("boss-hp", seen);
+  const dmg = from - to;
+  return { html: `<span class="hpwrap ${cls}"><span class="hpbar boss"><i style="--from:${from}%;--to:${to}%"></i></span>${dmg > 0 ? `<b class="dmg">−${dmg}%</b>` : ""}</span>`, dmg };
+}
+const DAILY = W ? W.daily : { icon: "🎯", name: "Побочный квест дня", streak: "🔥", streak_name: "огонёк" };
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 const KEYS = ["(", ")", "{", "}", "[", "]", "\"", "'", "`", ";", ".", ",", "=>", "=", ":", "/", "<", ">", "await ", "expect(", "page.", "getByRole(", "  "];
 const $ = id => document.getElementById(id);
@@ -393,12 +990,40 @@ function viewMap() {
   document.title = "AQA: карта квеста";
   const doneN = CH.filter(chDone).length, cur = curNode(), cont = continueHash();
   const s = Game.stats(), sideDone = s.doneToday;
-  $("view").innerHTML = `
-    <div class="maphead"><h1>Новенькая в MedBook</h1>
-      <p class="mute">${CH.length} глав · 8 боссов · пройдено ${doneN} ${plural(doneN, "глава", "главы", "глав")}, побеждено ${won.size}</p></div>
-    ${sideDone ? "" : `<a class="side" href="#bag/mission"><span class="ico">🎯</span><span><b>Побочный квест дня</b><small>3 вопроса + English, 5 минут · +10 XP, огонёк ${s.streak ? "не погаснет" : "загорится"}</small></span></a>`}
-    <div class="map" id="map"></div>
-    <a class="btn main big fab" id="cont" href="#${cont}">${cont ? "▶ Продолжить" : "🏆 Квест пройден! Повторить"}</a>`;
+  const head = `<div class="maphead"><h1>${W ? esc(W.title) : "Новенькая в MedBook"}</h1>
+      <p class="mute">${W ? esc(W.subtitle) + " · " : ""}${CH.length} глав · 8 боссов · пройдено ${doneN} ${plural(doneN, "глава", "главы", "глав")}, побеждено ${won.size}</p></div>`;
+  const mentor = W ? `<div class="mentor"><span class="m-ava">${pic(W.mentor.art, W.mentor.emoji)}</span><p class="m-say"><b>${esc(W.mentor.name)}</b>${esc(mentorLine(cur))}</p></div>` : "";
+  const daily = sideDone ? "" : `<a class="side" href="#${W ? "letter" : "bag/mission"}"><span class="ico">${DAILY.icon}</span><span><b>${DAILY.name}</b><small>3 вопроса + English, 5 минут · +10 XP, ${DAILY.streak_name} ${s.streak ? "не погаснет" : "загорится"}</small></span></a>`;
+  const fab = `<a class="btn main big fab" id="cont" href="#${cont}">${cont ? "▶ Продолжить" : "🏆 Квест пройден! Повторить"}</a>`;
+  if (W) {
+    // мир: на телефоне одна колонка, на компьютере три (героиня · карта · ближайший босс)
+    const xp = G.official.xp + s.xp, ri = rankOf(xp), r = rk(ri), nx = G.ranks[ri + 1];
+    const nb = G.bosses.find(b => !won.has(b.n)), sk = nb && bs(nb), hp = nb ? bossHp(nb) : 0;
+    $("view").classList.add("wide");
+    $("view").innerHTML = `
+    ${G.art && G.art.castle ? `<div class="castle" style="background-image:url('${G.art.castle}')"></div>` : ""}
+    ${head}
+    <div class="mgrid">
+      <aside class="mcol mcol-l">
+        <a class="g-card herocard desk" href="#bag"><span class="hc-pic">${heroPic()}</span>
+          <span class="hc-k">Звание</span><b class="hc-name gold">${esc(r.name)}</b><span class="g-small">${esc(G.ranks[ri].name)}</span>
+          <span class="g-meter"><i style="width:${Math.max(2, (nx ? (xp - G.ranks[ri].xp) / (nx.xp - G.ranks[ri].xp) : 1) * 100)}%"></i></span>
+          <span class="hc-row"><span>${fmt(xp)} XP${nx ? ` · ещё ${fmt(nx.xp - xp)}` : ""}</span><span>${DAILY.streak} ${s.streak} ${plural(s.streak, "день", "дня", "дней")}</span></span></a>
+        ${mentor}${daily}
+      </aside>
+      <div class="mcol-c"><div class="map" id="map"></div></div>
+      <aside class="mcol mcol-r desk">${nb ? `
+        <a class="g-card bosscard" href="#boss${nb.n}"><span class="hc-k">Впереди битва · босс ${nb.n} из 8</span>
+          <span class="bportrait">${pic(sk.art, sk.emoji)}</span><b class="bc-name">${esc(sk.name)}</b><span class="g-small">${esc(sk.real)} · после глав ${esc(nb.after)}</span>
+          <span class="bossline">«${esc(sk.line)}»</span>
+          <span class="bc-hp"><span>Сила босса</span><span>${hp}%</span></span><span class="hpbar boss"><i style="width:${hp}%"></i></span>
+          <span class="g-small">Тает, пока проходишь главы его блока.</span></a>` : ""}
+      </aside>
+    </div>
+    ${fab}`;
+  } else {
+    $("view").innerHTML = `${head}${daily}<div class="map" id="map"></div>${fab}`;
+  }
   if (cont && cur) {
     const ch = CH.find(c => chOpen(c) && !chDone(c));
     $("cont").textContent = ch ? `▶ Продолжить: ${ch.n} · шаг ${firstOpenStep(ch) + 1}` : `⚔️ Дальше — босс ${cur.b ? cur.b.n : ""}`;
@@ -407,20 +1032,60 @@ function viewMap() {
   const el = document.querySelector(".node.cur");
   if (el && !viewMap.scrolled) { el.scrollIntoView({ block: "center" }); }
 }
+function mentorLine(cur) {
+  const L = W.mentor_lines;
+  if (!cur) return L.done;
+  if (cur.b) return L.boss.replace("{boss}", bs(cur.b).name);
+  return CH.some(c => chStarted(c) || chDone(c)) ? L.go.replace("{n}", cur.ch.n) : L.start;
+}
+// ---- живая карта (только в мире): звёзды, светлячки, свечи, искры у текущей главы, героиня переходит к новой главе ----
+function magic(box, MW, H, cur, spots, regions) {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let fx = "";
+  for (let i = 0; i < Math.round(H / 28); i++)
+    fx += `<i class="star" style="left:${(rnd() * 100).toFixed(1)}%;top:${Math.round(rnd() * H)}px;--d:${(2 + rnd() * 4).toFixed(1)}s;--w:${(rnd() * 4).toFixed(1)}s;--z:${(1 + rnd() * 2).toFixed(1)}px"></i>`;
+  for (let i = 0; i < Math.round(H / 140); i++)
+    fx += `<i class="mote" style="left:${(4 + rnd() * 92).toFixed(1)}%;top:${Math.round(rnd() * H)}px;--d:${(7 + rnd() * 6).toFixed(1)}s;--w:${(rnd() * 8).toFixed(1)}s;--dx:${Math.round(rnd() * 40 - 20)}px"></i>`;
+  for (let y = 120; y < H; y += 220 + Math.round(rnd() * 200)) // мягкие пятна тёплого и волшебного света
+    fx += `<i class="glow" style="left:${(rnd() * 100).toFixed(1)}%;top:${y}px;--s:${Math.round(120 + rnd() * 180)}px;--c:${rnd() > .6 ? "#a98bff55" : "#ffcf6b44"};--d:${(4 + rnd() * 4).toFixed(1)}s;--w:${(rnd() * 4).toFixed(1)}s"></i>`;
+  const c = cur && spots[cur.ch ? "t" + cur.ch.n : "b" + cur.b.n];
+  if (c) {
+    let sp = ""; for (let i = 0; i < 10; i++) sp += `<i style="--a:${i * 36}deg;--w:${(i * .23).toFixed(2)}s"></i>`;
+    fx += `<span class="sparks" style="left:${c.cx + 16}px;top:${c.cy}px">${sp}</span>`; // слой .fx шире карты на 16px с каждой стороны
+  }
+  for (const r of regions) { const u = G.art && (G.art["region-" + r.n] || G.art["boss-" + r.n]); // своя локация у каждого блока глав
+    if (u) fx = `<i class="region${G.art["region-" + r.n] ? " real" : ""}" style="top:${r.y0}px;height:${r.y1 - r.y0}px;background-image:url('${u}')"></i>` + fx }
+  const layer = document.createElement("div"); layer.className = "fx"; layer.setAttribute("aria-hidden", "true"); layer.innerHTML = fx;
+  box.prepend(layer);
+  if (!c || (cur.ch && !chOpen(cur.ch))) return;
+  const key = cur.ch ? "t" + cur.ch.n : "b" + cur.b.n, was = lsGet("hero-at", ""), from = spots[was];
+  const tok = document.createElement("span"); tok.className = "herotok"; tok.innerHTML = heroPic();
+  const put = p => { tok.style.left = p.hx + "px"; tok.style.top = p.hy + "px" };
+  put(from && was !== key ? from : c); box.appendChild(tok);
+  if (from && was !== key && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    tok.classList.add("walk");
+    Sfx.play("sparkle");
+    requestAnimationFrame(() => requestAnimationFrame(() => { put(c); setTimeout(() => tok.classList.remove("walk"), 1700) }));
+  } else put(c);
+  lsSet("hero-at", key);
+}
 function drawMap() {
   const box = $("map"); if (!box) return;
-  const W = box.clientWidth, A = Math.min(W * .26, 120), mid = W / 2;
-  let y = 46, html = "", pts = [];
+  const MW = box.clientWidth, A = Math.min(MW * .26, 120), mid = MW / 2;
+  let y = 46, html = "", pts = [], spots = {}, regions = [], ry = 0;
   const cur = curNode();
   NODES.forEach((node, i) => {
     if (node.b) {
-      y += 40;
+      const R = W ? 48 : 39, sk = bs(node.b);
+      y += W ? 56 : 40;
       const st = bossState(node.b), isCur = node === cur;
-      pts.push([mid, y]);
-      html += `<a class="node boss ${st}${isCur ? " cur" : ""}" href="#boss${node.b.n}" style="top:${y - 39}px;height:150px">
-        <span class="dot" style="left:${mid - 39}px;top:0">${st === "won" ? node.b.icon : st === "open" ? "⚔️" : "🔒"}<span class="bd">${st === "won" ? "✅" : ""}</span></span>
-        <span class="lbl" style="top:88px"><b>Босс ${node.b.n} · ${esc(node.b.name)}</b><small>${st === "won" ? "Побеждён ✓" : st === "open" ? "Открыт — пройди с Claude" : "После глав " + esc(node.b.after)}</small></span></a>`;
-      y += 150;
+      pts.push([mid, y]); spots["b" + node.b.n] = { hx: mid - R - 58, hy: y - 24, cx: mid, cy: y };
+      const face = W ? `<span class="pic">${pic(sk.art, sk.emoji)}</span><span class="bd">${st === "won" ? "✅" : st === "open" ? "⚔️" : "🔒"}</span>`
+                     : `${st === "won" ? node.b.icon : st === "open" ? "⚔️" : "🔒"}<span class="bd">${st === "won" ? "✅" : ""}</span>`;
+      html += `<a class="node boss ${st}${isCur ? " cur" : ""}" href="#boss${node.b.n}" style="top:${y - R}px;height:${2 * R + 72}px">
+        <span class="dot" style="left:${mid - R}px;top:0">${face}</span>
+        <span class="lbl" style="top:${2 * R + 10}px"><b>${W ? esc(sk.name) : `Босс ${node.b.n} · ${esc(node.b.name)}`}</b><small>${W ? `Босс ${node.b.n} · ${esc(sk.real)} · ` : ""}${st === "won" ? "Побеждён ✓" : st === "open" ? "Открыт — пройди с Claude" : "После глав " + esc(node.b.after)}</small></span></a>`;
+      y += 2 * R + 72; regions.push({ n: node.b.n, y0: ry, y1: y }); ry = y;
       return;
     }
     const ch = node.ch, k = pts.length;
@@ -429,12 +1094,12 @@ function drawMap() {
     const cls = done ? "done" : isCur && open ? "cur" : open ? "open" : "locked";
     const bd = done ? "✅" : isCur && open ? "▶" : open ? "" : "🔒";
     const right = x <= mid + 1;
-    const lblStyle = right ? `left:${x + 29 + 14}px;right:0` : `left:0;right:${W - (x - 29 - 14)}px;text-align:right`;
+    const lblStyle = right ? `left:${x + 29 + 14}px;right:0` : `left:0;right:${MW - (x - 29 - 14)}px;text-align:right`;
     const dc = doneCount(ch);
     const sub = done ? (offDone.has(ch.n) ? "засчитана Claude ✓" : "пройдена ✓") : dc ? `шаги ${dc}/${ch.steps.length}` : open ? `${ch.steps.length} шагов` : "закрыта";
-    pts.push([x, y]);
+    pts.push([x, y]); spots["t" + ch.n] = { hx: right ? x - 29 - 56 : x + 29 + 8, hy: y - 44, cx: x, cy: y };
     html += `<a class="node ${cls}" href="#t${ch.n}" data-n="${ch.n}" style="top:${y - 40}px;height:80px">
-      <span class="dot" style="left:${x - 29}px;top:11px">${ch.n}<span class="bd">${bd}</span></span>
+      <span class="dot" style="left:${x - 29}px;top:11px">${W ? `<span class="dn">${done ? "✓" : ch.n}</span>` : ch.n}<span class="bd">${W && done ? "" : bd}</span></span>
       <span class="lbl" style="${lblStyle}"><b>${esc(ch.title)}</b><small>${sub}</small></span></a>`;
     y += 92;
   });
@@ -442,8 +1107,10 @@ function drawMap() {
   const path = arr => arr.map((p, i) => i ? `C ${arr[i - 1][0]} ${arr[i - 1][1] + (p[1] - arr[i - 1][1]) / 2}, ${p[0]} ${p[1] - (p[1] - arr[i - 1][1]) / 2}, ${p[0]} ${p[1]}` : `M ${p[0]} ${p[1]}`).join(" ");
   const ci = cur ? NODES.indexOf(cur) : NODES.length - 1;
   box.style.height = H + "px";
-  box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><path d="${path(pts)}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/>
-    <path d="${path(pts.slice(0, ci + 1))}" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" opacity=".55"/></svg>` + html;
+  box.innerHTML = `<svg width="${MW}" height="${H}" aria-hidden="true"><path d="${path(pts)}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/>
+    <path d="${path(pts.slice(0, ci + 1))}" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+    ${G.world ? `<path class="flow" d="${path(pts.slice(0, ci + 1))}" fill="none" stroke="#fff6c8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 22"/>` : ""}</svg>` + html;
+  if (G.world) { magic(box, MW, H, cur, spots, regions); iconize(box) }
   for (const a of box.querySelectorAll(".node.locked[data-n]")) a.onclick = e => {
     e.preventDefault();
     const ch = byN[a.dataset.n];
@@ -452,6 +1119,17 @@ function drawMap() {
 }
 
 // =============================== вид: глава ===============================
+// шапка главы в мире: локация, римский номер, кольцо прогресса, босс блока
+const ROMAN = n => [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]].reduce((a, [r, v]) => { while (n >= v) { a += r; n -= v } return a }, "");
+function chHero(ch, order, dc) {
+  const b = G.bosses.find(x => x.topics.includes(ch.n)), u = b && G.art && (G.art["region-" + b.n] || G.art["boss-" + b.n]);
+  const pct = dc / ch.steps.length, C = 2 * Math.PI * 34;
+  return `<section class="chhero" ${u ? `style="background-image:url('${u}')"` : ""}>
+    <div class="chh-in"><span class="chh-num">Глава ${ROMAN(order)}</span><h1>${esc(ch.title)}</h1>
+      ${b ? `<span class="chh-boss"><span class="cb-pic">${pic(bs(b).art, bs(b).emoji)}</span><span>Глава ранит босса: <b>${esc(bs(b).name)}</b></span></span>` : ""}</div>
+    <svg class="ring" viewBox="0 0 80 80" aria-label="Пройдено ${Math.round(pct * 100)}%"><circle cx="40" cy="40" r="34" class="rb"/><circle cx="40" cy="40" r="34" class="rf" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/>
+      <text x="40" y="45" text-anchor="middle">${Math.round(pct * 100)}%</text></svg></section>`;
+}
 function viewChapter(ch) {
   sets(); bar(null);
   document.title = `${ch.n}. ${ch.title}`;
@@ -464,11 +1142,12 @@ function viewChapter(ch) {
     const dn = isDone(ch, s), sk = !dn && K.has(s.id), op = stepOpen(ch, i), cur = !done && i === fi && open;
     const cls = dn ? "done" : cur ? "cur" : op ? "" : "locked";
     const ico = dn ? "✅" : sk ? "⏭" : cur ? "▶" : op ? "○" : "🔒";
-    groups += `<li><a class="srow ${cls}" href="#t${ch.n}/s${i + 1}" data-i="${i}"><span class="si">${ico}</span><span class="st">${esc(s.k === "q" ? s.title + ": " + s.q : s.title)}</span>${s.opt ? `<span class="sx">бонус</span>` : sk ? `<span class="sx">пропущено</span>` : ""}</a></li>`;
+    groups += `<li><a class="srow ${cls}" href="#t${ch.n}/s${i + 1}" data-i="${i}"><span class="si">${ico}</span>${W ? `<span class="sn">${i + 1}</span>` : ""}<span class="st">${esc(s.k === "q" ? s.title + ": " + s.q : s.title)}</span>${s.opt ? `<span class="sx">бонус</span>` : sk ? `<span class="sx">пропущено</span>` : ""}</a></li>`;
   });
   groups += "</ol></div>";
   $("view").innerHTML = `
     <div class="crumbs"><a href="#">← Карта</a><span>глава ${order} из ${CH.length}</span></div>
+    ${W ? chHero(ch, order, dc) : ""}
     <header class="chhead"><div class="k">Глава ${order} · тема ${ch.n}</div><h1>${esc(ch.title)}</h1>
       <div class="sprog"><i style="width:${dc / ch.steps.length * 100}%"></i></div>
       <div class="mute" style="font-size:14px">${offDone.has(ch.n) ? "Тема засчитана Claude ✓ — все шаги пройдены" : `Пройдено шагов: ${dc} из ${ch.steps.length}`}</div></header>
@@ -487,6 +1166,19 @@ function viewChapter(ch) {
 
 // =============================== вид: шаг ===============================
 let stepCtx = null;
+// ---- переходы между экранами: «листаем» вперёд/назад, остальное — мягкое появление ----
+let navDir = "";
+function pageAnim() {
+  const v = $("view"), cls = navDir === "next" ? "pg-next" : navDir === "prev" ? "pg-prev" : "pg-fade";
+  v.classList.remove("pg-next", "pg-prev", "pg-fade"); void v.offsetWidth; v.classList.add(cls);
+  navDir = "";
+}
+// картинка-локация над шагом: локация блока глав (art/region-N), пока её нет — картинка босса блока
+function stepBanner(ch) {
+  const b = G.bosses.find(x => x.topics.includes(ch.n)); if (!b || !G.art) return "";
+  const u = G.art["region-" + b.n] || G.art["boss-" + b.n]; if (!u) return "";
+  return `<div class="sbanner" style="background-image:url('${u}')"><span>Глава ${ch.n}</span></div>`;
+}
 function viewStep(ch, i) {
   sets();
   const s = ch.steps[i]; if (!s) return go("t" + ch.n);
@@ -496,7 +1188,8 @@ function viewStep(ch, i) {
   $("view").innerHTML = `
     <div class="crumbs"><a href="#t${ch.n}">‹ ${ch.n} · ${esc(ch.title)}</a><span>${i + 1} / ${ch.steps.length}</span></div>
     <div class="sprog"><i style="width:${pct}%"></i></div>
-    <article class="card ${s.k === "story" ? "story" : ""}" id="step">
+    <article class="card ${s.k === "story" ? "story" : ""} k-${s.k}" id="step">
+      ${W ? stepBanner(ch) : ""}
       <div class="kind"><span>${KIND[s.k]}${s.opt ? " · можно пропустить" : ""}</span>${s.k !== "end" ? `<button class="btn say" id="say" aria-label="Прочитать вслух">🔊</button>` : ""}</div>
       <div id="body"></div>
     </article>`;
@@ -512,6 +1205,7 @@ function viewStep(ch, i) {
 }
 function advance(mark) {
   const { ch, i, s } = stepCtx;
+  navDir = "next"; Sfx.play("step");
   if (mark && !D.has(s.id) && !offDone.has(ch.n)) Game.markDone(s.id);
   if (i + 1 < ch.steps.length) go(`t${ch.n}/s${i + 2}`);
   else go(nextAfter(ch));
@@ -525,7 +1219,7 @@ function bar(next, back) {
   const sb = $("stepbar");
   sb.hidden = !next;
   if (!next) return;
-  $("sb-back").onclick = () => go(back);
+  $("sb-back").onclick = () => { navDir = "prev"; Sfx.play("step"); go(back) };
   setNext(next.label, next.act);
 }
 // «Пропустить…» — не главная кнопка: глаз цепляется за «Дальше», а не за пропуск
@@ -784,12 +1478,15 @@ function stepEnd(ch, s, i, body, next) {
   const done = chDone(ch);
   const debts = ch.steps.filter(x => !x.opt && x.k !== "end" && !isDone(ch, x) && K.has(x.id));
   const b = bossAfter[ch.n], nx = CH[chIdx(ch) + 1];
+  const hb = G.bosses.find(x => x.topics.includes(ch.n)); // босс, которому эта глава наносит урон
   const nextCard = b
-    ? `<a class="nextcard boss" href="#boss${b.n}"><span class="ico">${b.icon}</span><span><small class="mute">Дальше — босс ${b.n}</small><b>${esc(b.name)}</b><small>${esc(b.goal)}</small></span></a>`
+    ? `<a class="nextcard boss" href="#boss${b.n}"><span class="ico">${W ? `<span class="np">${pic(bs(b).art, bs(b).emoji)}</span>` : b.icon}</span><span><small class="mute">Дальше — босс ${b.n}</small><b>${esc(W ? bs(b).name : b.name)}</b><small>${esc(b.goal)}</small></span></a>`
     : nx ? `<a class="nextcard" href="#t${nx.n}"><span class="ico">📗</span><span><small class="mute">Следующая глава</small><b>${nx.n} · ${esc(nx.title)}</b></span></a>` : `<p><b>Это последняя глава квеста!</b> 👑</p>`;
   body.innerHTML = done ? `<div class="finish">
       <div class="big">🏁</div><h2>Глава «${esc(ch.title)}» пройдена!</h2>
       <div>С телефона за главу: <b>+${chapterXP(ch)} XP</b></div>
+      ${W && hb ? (() => { const k = bs(hb), r = hpBar(hb, bossHp(hb), "big"); if (r.dmg > 0) setTimeout(() => Sfx.play("hit"), 700);
+        return `<div class="hitcard${r.dmg > 0 ? " hit" : ""}"><span class="hp-pic">${pic(k.art, k.emoji)}</span><div class="hc-t"><small class="mute">${r.dmg > 0 ? "Удар по боссу!" : "Босс блока"}</small><b>${esc(k.name)}</b>${r.html}<small class="mute">сила ${bossHp(hb)}%${bossHp(hb) <= 10 && !won.has(hb.n) ? " — пора на битву" : ""}</small></div></div>` })() : ""}
       ${offDone.has(ch.n) ? `<div class="donebox">Тема засчитана Claude ✓</div>` : `<div class="answer" style="text-align:left">Чтобы глава засчиталась официально, открой Claude Code в папке курса и напиши: <b>«давай разберём тему ${ch.n}»</b> — +40 XP, Claude начислит теорию и задания.</div>`}
       ${debts.length ? `<div style="text-align:left;width:100%"><b>Пропущено пока (${debts.length}):</b><ul class="debt">${debts.map(x => `<li><a href="#t${ch.n}/s${ch.steps.indexOf(x) + 1}">${esc(x.k === "q" ? x.title + ": " + x.q : x.title)}</a></li>`).join("")}</ul></div>` : ""}
       ${nextCard}</div>`
@@ -803,16 +1500,27 @@ function stepEnd(ch, s, i, body, next) {
 }
 
 // =============================== вид: босс ===============================
+// сила босса тает, пока проходишь главы его блока (побеждён — 0)
+function bossHp(b) {
+  if (won.has(b.n)) return 0;
+  const left = b.topics.filter(n => byN[n] ? !chDone(byN[n]) : !offDone.has(n)).length;
+  return Math.max(10, Math.round(100 * left / b.topics.length));
+}
 function viewBoss(b) {
   sets();
-  document.title = `Босс ${b.n}: ${b.name}`;
+  document.title = `Босс ${b.n}: ${bs(b).name}`;
   const st = bossState(b), prevCh = byN[b.at], nx = CH[chIdx(prevCh) + 1];
   const missing = b.topics.filter(n => byN[n] && !chDone(byN[n])).map(n => n);
+  const sk = bs(b), hp = bossHp(b), hpb = W ? hpBar(b, hp) : null;
   $("view").innerHTML = `
     <div class="crumbs"><a href="#">← Карта</a><span>босс ${b.n} из 8</span></div>
     <section class="card bosshero">
-      <div class="bico">${st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒"}</div>
-      <h1>Босс ${b.n} · ${esc(b.name)}</h1>
+      ${W ? `<div class="bportrait ${st}">${pic(sk.art, sk.emoji)}${st === "won" ? `<span class="stamp">Повержен</span>` : ""}</div><h1>${esc(sk.name)}</h1><div class="mute">Босс ${b.n} · ${esc(sk.real)}</div>
+        <p class="bossline">«${esc(sk.line)}»</p>
+        <div class="vs"><div class="f"><span class="p">${heroPic()}</span><b>Ты</b><span class="hpbar"><i style="width:100%"></i></span></div><span class="x">VS</span>
+          <div class="f b"><span class="p">${pic(sk.art, sk.emoji)}</span><b>${esc(sk.name)}</b>${hpb.html}<span class="mute">${st === "won" ? "повержен" : "сила " + hp + "%"}</span></div></div>`
+      : `<div class="bico">${st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒"}</div>
+      <h1>Босс ${b.n} · ${esc(b.name)}</h1>`}
       <span class="chip ${st}">${st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт" : "Закрыт"}</span>
       <div>${esc(b.goal)}</div>
       ${st === "locked" ? `<div class="mute" style="font-size:14px">${missing.length ? "Сначала пройди главы: " + missing.join(", ") + "." : ""}${b.n > 1 && !won.has(b.n - 1) ? " И победи босса " + (b.n - 1) + "." : ""} Прочитать условие можно уже сейчас.</div>` : ""}
@@ -823,6 +1531,13 @@ function viewBoss(b) {
     </section>
     <article class="card"><div class="doc" id="doc"></div></article>`;
   render($("doc"), Q.bosses[b.n] || "");
+  if (W) {
+    const hero = document.querySelector(".bosshero"); hero.classList.add("enter");
+    Sfx.play("boss");
+    if (hpb.dmg > 0) setTimeout(() => Sfx.play("hit"), 1300);
+    const wonSeen = lsGet("boss-won-seen", []);
+    if (st === "won" && !wonSeen.includes(b.n)) { lsSet("boss-won-seen", [...wonSeen, b.n]); setTimeout(() => Game.confetti(), 900) }
+  }
   if ($("fight")) $("fight").onclick = () => { $("howto").hidden = false; $("howto").scrollIntoView({ behavior: "smooth", block: "center" }) };
   if ($("copy")) $("copy").onclick = () => { navigator.clipboard?.writeText("Босс " + b.n).then(() => Game.toast("Скопировано"), () => {}) };
   const toNext = () => {
@@ -881,14 +1596,14 @@ function loadMission() {
   if (!mission || mission.date !== Game.today()) mission = { date: Game.today(), res: [], open: false };
   if (!mission.cards) { mission.cards = todayCards().map(c => ({ id: c.id, q: c.q, a: c.a, t: c.t, en: !!c.en })); lsSet("game-mission", mission) } // вопросы на весь день одни и те же
 }
-function drawMission(s) {
+function drawMission(s, again = viewBag) { // again — перерисовать экран, где миссия (рюкзак или письмо)
   loadMission();
   const cards = mission.cards, box = $("mission-body");
   if (!cards.length) { box.innerHTML = `<p class="mute">Вопросы появятся, когда в главах будут «🧠 Проверь себя».</p>`; return }
   const steps = `<div class="g-steps">${cards.map((_, i) => `<i class="${mission.res[i] || (i === mission.res.length ? "now" : "")}"></i>`).join("")}</div>`;
   if (s.doneToday || mission.res.length >= cards.length) {
     const n = mission.res.filter(r => r === "self").length;
-    box.innerHTML = steps + `<p style="margin:0"><b>Побочный квест выполнен ✓</b> ${mission.res.length ? `Знала ${n} из ${mission.res.length}.` : ""} Завтра — новый. Огонёк горит!</p>
+    box.innerHTML = steps + `<p style="margin:0"><b>${W ? "Ответ отправлен ✓" : "Побочный квест выполнен ✓"}</b> ${mission.res.length ? `Знала ${n} из ${mission.res.length}.` : ""} ${W ? "Свеча горит!" : "Завтра — новый. Огонёк горит!"}</p>
       <a class="btn" href="#review">Ещё повторить в «🔁 Повторении»</a>`;
     return;
   }
@@ -906,10 +1621,99 @@ function drawMission(s) {
       mission.res.push(res); mission.open = false; lsSet("game-mission", mission);
       applyGrade(c.id, res);
       if (mission.res.length >= cards.length) Game.missionDone();
-      viewBag();
+      again();
     };
     $("m-self").onclick = () => answer("self"); $("m-miss").onclick = () => answer("miss");
-  } else $("m-open").onclick = () => { mission.open = true; lsSet("game-mission", mission); viewBag() };
+  } else $("m-open").onclick = () => { mission.open = true; lsSet("game-mission", mission); again() };
+}
+
+// ---- рюкзак в мире: бестиарий, значки, трофеи, сокровищница, летопись ----
+function bagWorld(s, xp, rw, nx, got, f) {
+  const H = (id, i, t, extra = "") => `<h2 class="bh">${ic(i)}<span>${t}</span>${extra ? `<small>${extra}</small>` : ""}</h2>`;
+  const bosses = G.bosses.map(b => {
+    const st = bossState(b), k = bs(b), hp = bossHp(b);
+    const sub = st === "won" ? "Повержен · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : "После глав " + b.after;
+    return `<a class="beast ${st}" href="#boss${b.n}"><span class="bpic">${pic(k.art, k.emoji)}${st === "won" ? `<span class="stamp">Повержен</span>` : st === "locked" ? `<span class="blk">${ic("lock")}</span>` : ""}</span>
+      <span class="bnum">Босс ${b.n}</span><b>${esc(k.name)}</b><small>${esc(b.name)}</small>
+      ${st !== "won" ? `<span class="hpbar boss"><i style="width:${hp}%"></i></span>` : ""}<small class="bst">${esc(sub)}</small></a>`;
+  }).join("");
+  const badges = [...G.badges].sort((a, b) => got.includes(b.id) - got.includes(a.id)).map(b => {
+    const g = got.includes(b.id);
+    return `<div class="medalb ${g ? "got" : ""}" title="${esc(b.how)}"><span class="mring"><span class="memo">${b.icon}</span>${g ? "" : `<span class="mlk">${ic("lock")}</span>`}</span>
+      <b>${esc(b.name)}</b><small>${g ? "получен" : esc(b.how)}</small></div>`;
+  }).join("");
+  const tr = G.trophies ? [...G.trophies.filter(t => t.name), ...G.trophies.filter(t => !t.name)] : null; // найденные — первыми
+  const trophy = t => t.name
+    ? `<div class="troph found"><span class="tico">${ic("trophy")}</span><div><b>${esc(t.name)}</b><small>${esc(t.riddle)}</small></div></div>`
+    : `<div class="troph"><span class="tico scrollc">${ic("scroll")}</span><div><b>Запечатанный свиток</b><small>${esc(t.riddle)}</small></div></div>`;
+  const shown = tr ? Math.max(3, tr.filter(t => t.name).length + 2) : 0;
+  const trophies = !tr ? `<p class="g-small">Коллекция появится позже.</p>` : tr.slice(0, shown).map(trophy).join("")
+    + (tr.length > shown ? `<details class="more"><summary>Ещё ${tr.length - shown} ${plural(tr.length - shown, "свиток", "свитка", "свитков")} с загадками</summary><div class="trophs">${tr.slice(shown).map(trophy).join("")}</div></details>` : "");
+  const rewards = rw.map(x => `<li class="chestr ${x.got ? "got" : ""}"><span class="cico">${ic(x.got ? "chestopen" : "chest")}</span>
+    <div><b>${esc(x.r.when)}</b><small>${rewardText(x.r)}${x.got ? " · получено" : " · " + esc(x.left)}</small></div></li>`).join("");
+  const nG = G.trophies ? G.trophies.length : 0;
+  return `
+    <section class="g-card wb" id="bosses">${H("bosses", "swords", "Бестиарий", `${won.size} из 8 повержено`)}
+      <div class="beasts">${bosses}</div></section>
+    <section class="g-card wb" id="badges">${H("badges", "medal", "Знаки отличия", `${got.length} из ${G.badges.length}`)}
+      <div class="g-meter"><i style="width:${Math.max(2, got.length / G.badges.length * 100)}%"></i></div>
+      <div class="medals">${badges}</div></section>
+    <section class="g-card wb" id="trophies">${H("trophies", "trophy", "Трофеи охоты", G.trophies ? `${f} из ${nG}` : "")}
+      <p class="g-small" style="margin:0">В MedBook спрятаны баги (режим с багами). Поймала своим автотестом — покажи тест Claude, свиток раскроется и станет кубком.</p>
+      <div class="trophs">${trophies}</div></section>
+    <section class="g-card wb" id="rewards">${H("rewards", "chest", "Сокровищница", "настоящие награды")}
+      ${nx ? `<div class="chestnext"><span class="cbig">${ic("chest")}</span><div><small class="mute">Ближайший сундук</small><b>${esc(nx.r.when)}</b><div>${rewardText(nx.r)}</div>
+        <div class="g-meter"><i style="width:${Math.max(2, nx.pct * 100)}%"></i></div><small class="mute">${esc(nx.left)}</small></div></div>` : `<p style="margin:0"><b>Все сундуки открыты!</b></p>`}
+      <ul class="chests">${rewards}</ul></section>
+    <section class="g-card wb chron" id="chronicle">${H("chronicle", "quill", "Летопись Академии", "очки от Claude")}
+      ${G.official.journal.length ? `<ul>${G.official.journal.map(j => `<li><b>+${j.xp} XP</b><span>${esc(j.what)}</span><small>${esc(j.date)}</small></li>`).join("")}</ul>`
+        : `<p style="margin:0">Пока пусто. Разбери тему с Claude — и здесь появится первая запись.</p>`}</section>`;
+}
+
+// ---- «живость»: 3D-наклон карточек за мышкой (компьютер), параллакс замка при прокрутке ----
+if (W && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const TILT = ".herocard, .bosscard, .bportrait, .beast, .ru-pic";
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest && e.target.closest(TILT);
+    document.querySelectorAll(".tilted").forEach(x => { if (x !== el) { x.classList.remove("tilted"); x.style.transform = "" } });
+    if (!el) return;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    el.classList.add("tilted"); el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateZ(0)`;
+  }, { passive: true });
+  addEventListener("scroll", () => { const c = document.querySelector(".castle"); if (c) c.style.backgroundPositionY = `calc(30% + ${Math.min(scrollY, 400) * .35}px)` }, { passive: true });
+}
+// =============================== письмо с совой (мини-миссия дня в мире) ===============================
+function viewLetter() {
+  sets(); bar(null);
+  document.title = "Письмо с совой";
+  const s = Game.stats(), today = Game.today(), opened = lsGet("letter-open", "") === today;
+  const owl = `<span class="owl">${pic(W.mentor.art, W.mentor.emoji)}</span>`;
+  if (!opened && !s.doneToday) {
+    $("view").innerHTML = `<div class="crumbs"><a href="#">← Карта</a><span>${new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span></div>
+      <section class="lscene">${owl}
+        <p class="ltitle">${esc(W.mentor.name)} принёс письмо</p>
+        <button class="env" id="env" aria-label="Сломать печать и открыть письмо"><span class="flap"></span><span class="seal">${ic("wand")}</span></button>
+        <p class="mute lhint">Нажми на печать</p></section>`;
+    Sfx.play("sparkle");
+    $("env").onclick = () => {
+      $("env").classList.add("opening"); Sfx.play("step"); setTimeout(() => Sfx.play("chime"), 450);
+      setTimeout(() => { lsSet("letter-open", today); viewLetter(); document.querySelector(".letter")?.classList.add("unfold") }, 950);
+    };
+    return;
+  }
+  const done = s.doneToday;
+  $("view").innerHTML = `<div class="crumbs"><a href="#">← Карта</a><span>${new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span></div>
+    <article class="letter">
+      <div class="l-head">${ic("letter")} Письмо с совой</div>
+      <p class="l-hello">Дорогая ${esc(rk(rankOf(G.official.xp + s.xp)).name)},</p>
+      <p class="l-text">${done ? "спасибо за ответ! Совы уже несут его в Академию." : "сегодня проверим, что ты помнишь. Ответь про себя или вслух, потом открой ответ и честно отметь. Ответишь на всё — свеча загорится."}</p>
+      <div id="mission-body" class="l-body"></div>
+      <div class="l-sign"><span class="l-owl">${pic(W.mentor.art, W.mentor.emoji)}</span><span>С уважением,<br><b>${esc(W.mentor.name)}</b></span></div>
+    </article>
+    ${done ? `<section class="g-card lcandle"><span class="flame">${ic("candle")}</span><div><b>${s.streak} ${plural(s.streak, "день", "дня", "дней")} подряд</b><div class="mute">Свеча горит. Завтра сова принесёт новое письмо.</div></div></section>` : ""}`;
+  drawMission(s, () => { viewLetter(); iconize($("view")) });
+  if (done && !lsGet("letter-thanks", "").startsWith(today)) { lsSet("letter-thanks", today); document.querySelector(".letter").classList.add("sent") }
 }
 function rewardInfo(r, xp) {
   if (r.rank_xp) return { got: xp >= r.rank_xp, pct: Math.min(1, xp / r.rank_xp), left: `ещё ${fmt(Math.max(0, r.rank_xp - xp))} XP` };
@@ -928,17 +1732,21 @@ function viewBag(anchor) {
   const f = G.trophies ? G.trophies.filter(t => t.name).length : 0;
   $("view").innerHTML = `
     <div class="crumbs"><a href="#">← Карта</a><span>рюкзак</span></div>
+    ${W ? `<nav class="btabs">${[["bosses", "swords", "Бестиарий"], ["badges", "medal", "Значки"], ["trophies", "trophy", "Трофеи"], ["rewards", "chest", "Сокровищница"], ["chronicle", "quill", "Летопись"], ["settings", "cog", "Настройки"]]
+      .map(([id, i, t]) => `<a href="#bag/${id}">${ic(i)}<span>${t}</span></a>`).join("")}</nav>` : ""}
     <section class="g-card g-hero">
-      <div class="g-rank"><span class="ico">${rank.icon}</span><div><div class="mute">Звание</div><div class="name">${esc(rank.name)}</div></div></div>
-      <div class="g-row"><b>${fmt(xp)} XP</b><span class="mute">${nextR ? `ещё ${fmt(nextR.xp - xp)} до ${nextR.icon} ${esc(nextR.name)}` : "высшее звание!"}</span></div>
+      <div class="g-rank">${W ? `<span class="ico pic">${heroPic()}</span>` : `<span class="ico">${rank.icon}</span>`}<div><div class="mute">Звание</div><div class="name">${esc(rk(ri).name)}</div>${W ? `<div class="g-small">${esc(rank.name)}</div>` : ""}</div></div>
+      <div class="g-row"><b>${fmt(xp)} XP</b><span class="mute">${nextR ? `ещё ${fmt(nextR.xp - xp)} до ${rk(ri + 1).icon} ${esc(rk(ri + 1).name)}` : "высшее звание!"}</span></div>
       <div class="g-meter"><i style="width:${Math.max(2, pct * 100)}%"></i></div>
       <div class="g-small">от Claude: ${fmt(G.official.xp)} · с телефона: ${fmt(s.xp)}${s.bonus ? ` (из них огонёк +${s.bonus})` : ""}${s.tasks ? ` · задания: ${s.tasks} × 30 (предварительно, пока Claude не засчитает тему)` : ""}</div>
     </section>
     <section class="g-card"><div class="g-row">
-      <div class="g-fire ${s.streak ? "" : "off"}"><span class="flame">🔥</span><div><div class="big">${s.streak} ${plural(s.streak, "день", "дня", "дней")}</div>
-        <div class="mute">${s.doneToday ? "подряд · побочный квест сегодня есть ✓" : s.streak ? "подряд · сделай побочный квест сегодня, чтобы не погас" : "огонёк не горит — начни с побочного квеста"}</div></div></div>
+      <div class="g-fire ${s.streak ? "" : "off"}"><span class="flame">${DAILY.streak}</span><div><div class="big">${s.streak} ${plural(s.streak, "день", "дня", "дней")}</div>
+        <div class="mute">${s.doneToday ? `подряд · ${DAILY.name.toLowerCase()} сегодня есть ✓` : s.streak ? `подряд · ${W ? "ответь на письмо" : "сделай побочный квест"} сегодня, чтобы ${DAILY.streak_name} не погас${W ? "ла" : ""}` : `${DAILY.streak_name} не горит — начни с ${W ? "письма с совой" : "побочного квеста"}`}</div></div></div>
       <div class="g-small">${s.best ? `рекорд: ${s.best}` : ""}</div></div></section>
-    <section class="g-card" id="mission"><h2>🎯 Побочный квест дня</h2><div id="mission-body"></div></section>
+    ${W ? `<a class="g-card side" id="mission" href="#letter"><span class="ico">${DAILY.icon}</span><span><b>${DAILY.name}</b><small>${s.doneToday ? "Сегодня ответила ✓ Завтра будет новое." : "Сова ждёт ответа: 3 вопроса + English"}</small></span></a>`
+       : `<section class="g-card" id="mission"><h2>${DAILY.icon} ${DAILY.name}</h2><div id="mission-body"></div></section>`}
+    ${W ? bagWorld(s, xp, rw, nx, got, f) : `
     <section class="g-card" id="rewards"><h2>🎁 Настоящие награды</h2>
       ${nx ? `<div class="g-small">Ближайшая: ${esc(nx.r.when)}</div><div><b>${rewardText(nx.r)}</b></div>
         <div class="g-meter"><i style="width:${Math.max(2, nx.pct * 100)}%"></i></div><div class="g-small">${esc(nx.left)}</div>` : `<p style="margin:0"><b>Все награды получены!</b> 👑</p>`}
@@ -957,17 +1765,22 @@ function viewBag(anchor) {
       <ul class="g-list">${!G.trophies ? `<li class="g-small">Коллекция появится позже.</li>` : G.trophies.map(t => `<li class="g-item g-trophy ${t.name ? "found won" : ""}"><span class="ico">${t.name ? "🏆" : "❔"}</span>
         <div><div class="t">${t.name ? esc(t.name) : "???"}</div><div class="riddle">${esc(t.riddle)}</div></div></li>`).join("")}</ul></section>
     ${G.official.journal.length ? `<section class="g-card"><h2>📒 Последние очки от Claude</h2><ul class="g-list">${G.official.journal.map(j => `<li class="g-item"><span class="ico">⭐</span><div><div class="t">+${j.xp} XP · ${esc(j.what)}</div><div class="s">${esc(j.date)}</div></div></li>`).join("")}</ul></section>` : ""}
-    <section class="g-card g-sync" id="sync"><h2>☁️ Синхронизация</h2><div id="sync-body"></div></section>
-    <section class="g-card g-set" id="settings"><h2>⚙️ Настройки</h2>
+`}
+    <section class="g-card g-sync" id="sync"><h2>${W ? ic("cloud") : "☁️"} Синхронизация</h2><div id="sync-body"></div></section>
+    <section class="g-card g-set" id="settings"><h2>${W ? ic("cog") : "⚙️"} Настройки</h2>
       <label><input type="checkbox" id="set-voice" ${voiceAuto() ? "checked" : ""}> Читать вопросы вслух сразу</label>
+      <label><input type="checkbox" id="set-sfx" ${Sfx.on() ? "checked" : ""}> Звуки игры (XP, боссы, удары)</label>
+      ${W ? `<label><input type="checkbox" id="set-music" ${Sfx.mOn() ? "checked" : ""}> Музыка Академии (тихая шкатулка)</label>` : ""}
       <div><b>Ключ Gemini</b> <span class="g-small">— для проверки ответов и заданий</span></div>
-      <div class="row"><input type="password" id="key" placeholder="AIza…" autocomplete="off" aria-label="Ключ Gemini"><button class="btn" id="key-save">Сохранить</button><button class="btn" id="key-del">Удалить</button></div>
+      <div class="row"><input type="password" id="key" placeholder="AIza… или AQ.…" autocomplete="off" aria-label="Ключ Gemini"><button class="btn" id="key-save">Сохранить</button><button class="btn" id="key-del">Удалить</button></div>
       <div class="g-small" id="key-state">${geminiKey() ? "Ключ сохранён на этом устройстве. Проверка работает, нужен интернет." : "Ключа нет: читать, открывать подсказки и ответы можно, проверки нет."}</div>
       <a class="btn" href="trainer.html">🎤 Режим собеседования (интервьюер голосом)</a>
     </section>
     <p class="g-small">Данные от Claude на ${esc(G.built)}. Новые очки от Claude появятся после пересборки и заливки.</p>`;
-  drawMission(s); drawSync();
+  if (!W) drawMission(s); drawSync();
   $("set-voice").onchange = () => lsSet("quest-voice", $("set-voice").checked);
+  $("set-sfx").onchange = () => { lsSet("quest-sfx", $("set-sfx").checked); Sfx.play("chime") };
+  if ($("set-music")) $("set-music").onchange = () => { lsSet("quest-music", $("set-music").checked); Sfx.music($("set-music").checked) };
   $("key-save").onclick = () => { const v = $("key").value.trim(); if (!v) return; try { localStorage.setItem("gemini-key", v) } catch (e) {} viewBag("settings") };
   $("key-del").onclick = () => { try { localStorage.removeItem("gemini-key") } catch (e) {} viewBag("settings") };
   if (anchor && $(anchor)) $(anchor).scrollIntoView({ block: "start" });
@@ -1066,25 +1879,39 @@ function viewReview(en) {
 }
 
 // =============================== шапка и праздник ===============================
+// сцена нового звания: экран темнеет, лучи, новый портрет героини, награда
+function rankScene(ri) {
+  const r = rk(ri), rw = G.rewards.find(x => x.rank_xp === G.ranks[ri].xp);
+  const d = document.createElement("div"); d.className = "rankup"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Новое звание");
+  d.innerHTML = `<div class="ru-rays"></div><div class="ru-in">
+    <span class="ru-k">Новое звание</span>
+    <span class="ru-pic">${pic(r.art, W.hero.emoji)}</span>
+    <b class="ru-name gold">${esc(r.name)}</b><span class="ru-real">${esc(G.ranks[ri].name)}</span>
+    ${rw ? `<div class="ru-gift">${ic("chestopen")}<div><small>Твоя награда</small><b>${rw.text ? esc(rw.text) : "придумай её и скажи Claude"}</b></div></div>` : ""}
+    <button class="btn main big" id="ru-ok">Принять звание</button></div>`;
+  document.body.appendChild(d);
+  setTimeout(() => Sfx.play("sparkle"), 900); // фанфары играет конфетти
+  d.querySelector("#ru-ok").onclick = () => { d.classList.add("out"); setTimeout(() => d.remove(), 400) };
+}
 function hud() {
   const s = Game.stats(), xp = G.official.xp + s.xp, ri = rankOf(xp), rank = G.ranks[ri], nx = G.ranks[ri + 1];
-  $("h-ico").textContent = rank.icon; $("h-rank").textContent = rank.name;
+  if (W) { $("h-ico").innerHTML = pic(rk(ri).art, W.hero.emoji); $("h-rank").textContent = rk(ri).name } else { $("h-ico").textContent = rank.icon; $("h-rank").textContent = rank.name }
   $("h-xp").textContent = fmt(xp) + " XP";
   $("h-bar").style.width = Math.max(2, (nx ? (xp - rank.xp) / (nx.xp - rank.xp) : 1) * 100) + "%";
-  $("h-fire").textContent = "🔥" + s.streak; $("h-fire").classList.toggle("off", !s.streak);
+  $("h-fire").textContent = DAILY.streak + s.streak; iconize($("h-fire")); iconize($("h-ref")); $("h-fire").classList.toggle("off", !s.streak);
   $("hud").title = nx ? `ещё ${fmt(nx.xp - xp)} XP до ${nx.name}` : "высшее звание";
   // праздник: новое звание или значок
   const got = earned(s), seen = Game.seen(), fresh = got.filter(id => !seen.badges.includes(id));
   if (ri > seen.rank || fresh.length) {
     const parts = [];
-    if (ri > seen.rank) {
+    if (ri > seen.rank && W) rankScene(ri);
+    else if (ri > seen.rank) {
       const rw = G.rewards.find(r => r.rank_xp === rank.xp);
-      parts.push(`<div class="big">Новое звание: ${rank.icon} ${esc(rank.name)}!</div>` + (rw ? `<div>Тебя ждёт награда: ${rw.text ? esc(rw.text) : "придумай её и скажи Claude"} 🎁</div>` : ""));
+      parts.push(`<div class="big">Новое звание: ${rk(ri).icon} ${esc(rk(ri).name)}!</div>${W ? `<div>${esc(rank.name)}</div>` : ""}` + (rw ? `<div>Тебя ждёт награда: ${rw.text ? esc(rw.text) : "придумай её и скажи Claude"} 🎁</div>` : ""));
     }
     for (const id of fresh) { const b = G.badges.find(b => b.id === id); parts.push(`<div class="big">Новый значок: ${b.icon} ${esc(b.name)}</div>`) }
-    $("banner").innerHTML = `<div class="g-banner" role="status">${parts.join("")}<button class="btn" id="banner-ok">Ура!</button></div>`;
-    $("banner-ok").onclick = () => { $("banner").innerHTML = "" };
-    clearTimeout(hud.t); hud.t = setTimeout(() => { $("banner").innerHTML = "" }, 9000);
+    if (parts.length) $("banner").innerHTML = `<div class="g-banner" role="status">${parts.join("")}<button class="btn" id="banner-ok">Ура!</button></div>`;
+    if (parts.length) { $("banner-ok").onclick = () => { $("banner").innerHTML = "" }; clearTimeout(hud.t); hud.t = setTimeout(() => { $("banner").innerHTML = "" }, 9000) }
     Game.markSeen(Math.max(ri, seen.rank), got);
     Game.confetti();
   }
@@ -1096,19 +1923,23 @@ let lastView = "";
 function route() {
   if (!Q) return;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
+  $("view").classList.remove("wide");
   const h = decodeURIComponent(location.hash.slice(1));
   const same = h.split("/")[0] === lastView.split("/")[0] && h.startsWith("t") === lastView.startsWith("t");
   let m, scroll = true;
   if (!h || h === "map") { viewMap(); scroll = false }
   else if ((m = h.match(/^bag(?:\/(\w+))?$/))) { viewBag(m[1]); if (m[1]) scroll = false }
+  else if (h === "letter" && W) viewLetter();
   else if (h === "ref") viewRef();
   else if ((m = h.match(/^review(\/en)?$/))) viewReview(!!m[1]);
   else if ((m = h.match(/^boss(\d)$/)) && G.bosses[+m[1] - 1]) viewBoss(G.bosses[+m[1] - 1]);
   else if ((m = h.match(/^t(\d\d)(?:\/s(\d+))?$/)) && byN[m[1]]) { m[2] == null ? viewChapter(byN[m[1]]) : viewStep(byN[m[1]], +m[2] - 1) }
   else { location.replace("#"); return }
   lastView = h;
+  if (W) pageAnim();
   if (scroll) window.scrollTo(0, 0);
   hud();
+  iconize($("view")); iconize($("stepbar"));
 }
 addEventListener("hashchange", route);
 $("hud").onclick = () => go("bag");

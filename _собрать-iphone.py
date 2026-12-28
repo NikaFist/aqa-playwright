@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TEMY = os.environ.get("AQA_TEMY") or os.path.join(ROOT, "temy")  # AQA_TEMY / AQA_OUT — только для проверки сборки на копии
 OUT = os.environ.get("AQA_OUT") or os.path.join(ROOT, "_iphone")
 ACCENT = "#0f766e"
+ART = os.path.join(ROOT, "art")  # картинки мира (art/ПРОМПТЫ.md); нет картинки — в телефоне эмодзи
 # слой курса по номеру темы (для подписи в тренажёре)
 LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (22, "слой 5"), (23, "слой 4"), (24, "слой 4"), (25, "слой 4"), (26, "слой 4"), (27, "слой 5"), (29, "слой 4")]
 # порядок прохождения — план по неделям в README.md (не по номерам)
@@ -204,6 +205,17 @@ GAME = {
     "order": [n for n in ORDER if n in chapters] + [n for n in sorted(chapters) if n not in ORDER],
     "built": BUILT.strftime("%d.%m.%Y"), "v": BUILT.strftime("%Y%m%d%H%M%S"),
 }
+WORLD = read_json(os.path.join(ROOT, "_мир.json"), None)  # оформление: имена, тексты, картинки (механика та же)
+ART_FILES = {}  # имя картинки → файл в сборке
+if WORLD and os.path.isdir(ART):
+    for f in sorted(os.listdir(ART)):
+        name, ext = os.path.splitext(f)
+        if ext.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            ART_FILES[name] = f"art/{name}.webp"
+if WORLD:
+    ACCENT = "#2a1f5c"
+    GAME["world"] = WORLD
+    GAME["art"] = {k: v + "?v=" + GAME["v"] for k, v in ART_FILES.items()}
 QUEST = {"chapters": [chapters[n] for n in GAME["order"]], "bosses": {str(k): v for k, v in boss_md.items()}, "app": APP}
 GAME_CORE = "<script>\n" + open(os.path.join(ROOT, "_игра-ядро.js"), encoding="utf-8").read() + "\n</script>\n"
 
@@ -242,12 +254,12 @@ BACK = ('<style>.backlink{display:block;max-width:720px;margin:0 auto;padding:ma
 MANIFEST = {
     "name": "Автоматизация: Playwright", "short_name": "AQA", "lang": "ru",
     "start_url": "./", "scope": "./", "display": "standalone",
-    "background_color": "#eef2f0", "theme_color": ACCENT,
+    "background_color": "#14112a" if WORLD else "#eef2f0", "theme_color": ACCENT,
     "icons": [{"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
 SW = """const CACHE = "aqa-quest-%s";
-const FILES = ["./", "quest.json", "trainer.html", "theory.html", "practice.html", "game.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+const FILES = ["./", "quest.json", "trainer.html", "theory.html", "practice.html", "game.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"%s];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting() });
 self.addEventListener("activate", e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -257,7 +269,7 @@ self.addEventListener("fetch", e => {
     .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./"))));
 });
-""" % GAME["v"]
+""" % (GAME["v"], "".join(f', "{v}"' for v in ART_FILES.values()))
 
 
 def redirect(to):
@@ -268,10 +280,28 @@ def redirect(to):
 
 def icon(size, path):
     from PIL import Image, ImageDraw, ImageFont
+    src = ART_FILES.get("icon") and next((os.path.join(ART, f) for f in os.listdir(ART) if os.path.splitext(f)[0] == "icon"), None)
+    if src:  # иконка мира из art/
+        Image.open(src).convert("RGB").resize((size, size), Image.LANCZOS).save(path)
+        return
     img = Image.new("RGB", (size, size), ACCENT)
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size // 4)
     ImageDraw.Draw(img).text((size / 2, size / 2), "AQA", font=font, fill="white", anchor="mm")
     img.save(path)
+
+
+def art():
+    """Картинки мира → _iphone/art/*.webp (уменьшенные: телефону хватит, а грузится быстро)."""
+    if not ART_FILES:
+        return
+    from PIL import Image
+    os.makedirs(os.path.join(OUT, "art"))
+    for f in os.listdir(ART):
+        name, ext = os.path.splitext(f)
+        if name in ART_FILES:
+            img = Image.open(os.path.join(ART, f)).convert("RGB")
+            img.thumbnail((1400, 1400) if name == "castle" else (560, 560), Image.LANCZOS)
+            img.save(os.path.join(OUT, ART_FILES[name]), "WEBP", quality=82)
 
 
 def write(name, content):
@@ -283,8 +313,39 @@ shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 quest = open(os.path.join(ROOT, "_квест-шаблон.html"), encoding="utf-8").read()
 quest = quest.replace("__GAME__", js(GAME)).replace("__MARKED__", marked)
-write("index.html", head("AQA: квест") + FONTS + "\n" + STYLE + "\n" + GAME_CORE + "</head><body>\n" + quest + "\n</body></html>\n")
-write("trainer.html", head("AQA: собеседование") + GAME_CORE + "</head><body>\n" + BACK + trainer + "\n</body></html>\n")
+WFONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+SC:wght@600;700&display=swap">\n' if WORLD else ""
+write("index.html", head("AQA: квест") + FONTS + "\n" + WFONTS + STYLE + "\n" + GAME_CORE + "</head><body>\n" + quest + "\n</body></html>\n")
+TW_HEAD, TW_BODY = "", ""
+if WORLD:  # режим собеседования — в стиле мира: цвета, шрифты, фон, шапка «Совет магистров»
+    art_u = lambda k: GAME["art"].get(k, "")
+    TW_HEAD = WFONTS + """<style>
+html:root { --bg: #0b0918; --surface: #1d1840; --ink: #f3eeff; --mute: #b4aad8; --line: #3b3272; --chip: #2a2356;
+  --accent: #ffd56b; --accent-ink: #2a1c06; --hint: #ffb86b; --hint-bg: #2c2142; --good: #6fe3b0; --bad: #ff8090; color-scheme: dark;
+  --display: "Cormorant SC", "Lora", Georgia, serif; --body: "Golos Text", system-ui, sans-serif }
+body { background: #0b0918 }
+.tw-bg { position: fixed; inset: -40px; z-index: -1; background: center 35%/cover; filter: blur(6px) saturate(1.2) brightness(.45); transform: scale(1.08) }
+.tw-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 40%, transparent, #0b0918 90%) }
+.tw-hero { display: flex; gap: 14px; align-items: center }
+.tw-hero img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; border: 3px solid #4ed1a1; box-shadow: 0 0 22px #4ed1a166; flex: none }
+h1 { font: 700 30px/1.05 var(--display) !important; color: #ffe9a8; letter-spacing: .01em }
+.room { background: linear-gradient(180deg, #241d52d9, #19143cd9); border-color: #ffffff1f; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 30px #0006 }
+.q { font: 500 22px/1.35 "Lora", serif !important; color: #fff3d0 }
+.btn { background: #1d1840; border-color: #ffffff26; color: #f3eeff }
+.btn.main { background: linear-gradient(180deg, #ffe08a, #e9b544); border-color: #e9b544; color: #2a1c06; box-shadow: 0 4px 0 #9a6f1c }
+select, input[type=password], textarea { background: #0d0b1ecc !important; color: #f0e8ff !important; border-color: #ffd56b33 !important }
+textarea { font: 16.5px/1.55 "Lora", serif }
+.seg { background: #1d1840; border-color: #ffd56b44 } .seg button { color: #e9ddff } .seg button[aria-pressed="true"] { background: linear-gradient(180deg, #ffe08a, #e9b544); color: #2a1c06 }
+.chip { background: #2a2356; color: #e9ddff } .chip.band { color: #ffd56b }
+.verdict { font-family: var(--display) } .backlink { color: #ffd56b !important }
+</style>
+"""
+    TW_BODY = """<div class="tw-bg" style="background-image:url('%s')"></div>
+<script>(() => { const h = document.querySelector("h1"); if (!h) return;
+  const box = document.createElement("div"); box.className = "tw-hero";
+  box.innerHTML = %s + '<div><div style="font:700 12px var(--display);letter-spacing:.2em;color:#8ff5cf">ИСПЫТАНИЕ</div><h1 style="margin:0">У Совета магистров</h1></div>';
+  h.replaceWith(box) })()</script>
+""" % (art_u("castle"), json.dumps(f'<img src="{art_u("boss-8")}" alt="">' if art_u("boss-8") else ""))
+write("trainer.html", head("AQA: собеседование") + GAME_CORE + TW_HEAD + "</head><body>\n" + BACK + trainer + "\n" + TW_BODY + "</body></html>\n")
 write("quest.json", json.dumps(QUEST, ensure_ascii=False))
 write("theory.html", redirect(""))
 write("practice.html", redirect(""))
@@ -293,6 +354,7 @@ write("manifest.webmanifest", json.dumps(MANIFEST, ensure_ascii=False, indent=1)
 write("sw.js", SW)
 icon(180, os.path.join(OUT, "icon-180.png"))
 icon(512, os.path.join(OUT, "icon-512.png"))
+art()
 # проверка: в телефоне нет текста из спойлеров (описание багов и названия ненайденных трофеев) — во всех файлах сборки
 leaks = []
 for spoiler in ("баги.md", "баги-микросервисы.md", "баги-агент.md", "баги-уязвимости.md"):
