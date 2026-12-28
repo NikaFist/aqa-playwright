@@ -22,7 +22,7 @@ function NewTab() {
   return (
     <div className="card">
       <h2>2. Новая вкладка</h2>
-      <Link to="/rules" target="_blank">Открыть правила клиники в новой вкладке</Link>
+      <Link to="/rules" target="_blank">Открыть правила лечебницы в новой вкладке</Link>
     </div>
   );
 }

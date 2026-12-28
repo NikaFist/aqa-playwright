@@ -98,11 +98,11 @@ export function createTables() {
       expires_at TEXT NOT NULL,
       used       INTEGER NOT NULL DEFAULT 0
     );
-    -- Результаты анализов, пришедшие из алхимической алхимической лаборатории через Kafka (топик lab.results)
+    -- Результаты анализов, пришедшие из алхимической алхимической алхимической лаборатории через Kafka (топик lab.results)
     CREATE TABLE IF NOT EXISTS lab_results (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       patient_id  INTEGER NOT NULL REFERENCES patients(id),
-      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической алхимической лаборатории (повтор сообщения не задвоит)
+      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической алхимической алхимической лаборатории (повтор сообщения не задвоит)
       test        TEXT NOT NULL,             -- название анализа
       value       REAL NOT NULL,
       unit        TEXT NOT NULL,

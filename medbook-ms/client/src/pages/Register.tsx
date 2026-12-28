@@ -61,7 +61,7 @@ export function Register() {
         {field("confirm", "Повторите пароль", "password")}
         <label className="check">
           <input type="checkbox" checked={form.acceptTerms} onChange={e => set("acceptTerms", e.target.checked)} />
-          Я согласна с <Link to="/rules" target="_blank">правилами клиники</Link>
+          Я согласна с <Link to="/rules" target="_blank">правилами лечебницы</Link>
         </label>
         {errors.acceptTerms && <small className="field-error">{errors.acceptTerms}</small>}
         {serverError && <p role="alert" className="note error">{serverError}</p>}

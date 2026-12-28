@@ -3,7 +3,7 @@ import { Link } from "react-router";
 export function Rules() {
   return (
     <section className="card">
-      <h1>Правила клиники</h1>
+      <h1>Правила лечебницы</h1>
       <ol>
         <li>Отменить запись можно не позднее чем за сутки.</li>
         <li>Опоздание больше 15 минут — приём переносится.</li>

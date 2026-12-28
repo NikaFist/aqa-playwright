@@ -31,7 +31,7 @@ function full(p: Patient, staff: boolean) {
     ...short(p), allergies: p.allergies, createdAt: p.created_at,
     studies: studies.map(s => ({ id: s.id, number: s.number, status: s.status, priority: s.priority, createdAt: s.created_at })),
     appointments: appts.map(a => ({ id: a.id, date: a.date, time: a.time, status: a.status, doctor: a.doctor_name })),
-    // Анализы из алхимической алхимической лаборатории — приходят через Kafka (топик lab.results)
+    // Анализы из алхимической алхимической алхимической лаборатории — приходят через Kafka (топик lab.results)
     labResults: (db.prepare("SELECT * FROM lab_results WHERE patient_id = ? ORDER BY taken_at DESC").all(p.id) as
       { id: number; external_id: string; test: string; value: number; unit: string; flag: string | null; taken_at: string }[])
       .map(r => ({ id: r.id, resultId: r.external_id, test: r.test, value: r.value, unit: r.unit, flag: r.flag, takenAt: r.taken_at })),

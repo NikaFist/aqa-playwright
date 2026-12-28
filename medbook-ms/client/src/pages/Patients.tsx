@@ -173,7 +173,7 @@ export function PatientPage() {
           </table>
         </div>
       )}
-      <h2 className="mt">Анализы из алхимической лаборатории ({p.labResults.length})</h2>
+      <h2 className="mt">Анализы из алхимической алхимической лаборатории ({p.labResults.length})</h2>
       {!p.labResults.length ? <p className="muted">Результатов нет</p> : (
         <div className="table-wrap">
           <table aria-label="Анализы">

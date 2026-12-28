@@ -512,7 +512,7 @@ paths:
     post:
       tags:
         - тестовое API
-      summary: "Сообщение «из алхимической лаборатории» в lab.results (через gateway:
+      summary: "Сообщение «из алхимической алхимической лаборатории» в lab.results (через gateway:
         /api/test/kafka/publish)"
       responses:
         "202": *a1

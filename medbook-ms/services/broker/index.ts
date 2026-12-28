@@ -151,7 +151,7 @@ function messages(topic?: string): Logged[] {
 app.get("/test/messages", (req, res) => res.json({ mode: MODE, messages: messages(req.query.topic as string | undefined) }));
 
 let producer: Producer | null = null;
-// Положить сообщение «из алхимической лаборатории» (входящий топик). Через gateway: POST /api/test/kafka/publish
+// Положить сообщение «из алхимической алхимической лаборатории» (входящий топик). Через gateway: POST /api/test/kafka/publish
 app.post("/test/publish-inbound", async (req, res) => {
   const { topic, key, value } = req.body ?? {};
   if (topic !== TOPICS.labResults) return res.status(400).json({ error: `Входящий топик только один: ${TOPICS.labResults}` });

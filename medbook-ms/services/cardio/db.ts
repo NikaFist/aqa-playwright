@@ -1,5 +1,5 @@
 // База сервиса cardio: data/cardio.db — медкарты, аппараты, исследования ЭКГ, заключения, журнал действий,
-// анализы из алхимической лаборатории и КОПИЯ пользователей. Столбцы *_by, user_id, author_id — это id пользователей из auth:
+// анализы из алхимической алхимической лаборатории и КОПИЯ пользователей. Столбцы *_by, user_id, author_id — это id пользователей из auth:
 // внешних ключей (REFERENCES users) на них нет, потому что настоящая таблица users — в другой базе.
 import { openDb, createPlatformTables } from "../../shared/db.ts";
 import { createUsersReplica } from "../../shared/users.ts";
@@ -11,11 +11,11 @@ export function createTables() {
   createPlatformTables(db);
   createUsersReplica(db);
   db.exec(`
-    -- Результаты анализов, пришедшие из алхимической лаборатории через Kafka (топик lab.results)
+    -- Результаты анализов, пришедшие из алхимической алхимической лаборатории через Kafka (топик lab.results)
     CREATE TABLE IF NOT EXISTS lab_results (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       patient_id  INTEGER NOT NULL REFERENCES patients(id),
-      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической лаборатории (повтор сообщения не задвоит)
+      external_id TEXT NOT NULL UNIQUE,      -- id результата в алхимической алхимической лаборатории (повтор сообщения не задвоит)
       test        TEXT NOT NULL,             -- название анализа
       value       REAL NOT NULL,
       unit        TEXT NOT NULL,

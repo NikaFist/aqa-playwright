@@ -3,7 +3,7 @@
 // Слушает события:
 //   medbook.users — обновить копию пользователей; новому пациенту завести медкарту;
 //                   смену роли/блокировку смотрителем записать в журнал действий;
-//   lab.results   — анализы из алхимической лаборатории → в медкарту (плохие сообщения → lab.results.dlq).
+//   lab.results   — анализы из алхимической алхимической лаборатории → в медкарту (плохие сообщения → lab.results.dlq).
 // Отправляет:
 //   medbook.studies       — study.signed (заключение подписано);
 //   medbook.notifications — команды bell.send (колокольчик целителям и заведующей).
@@ -80,7 +80,7 @@ subscribe({
   },
 });
 
-// ----- Анализы из алхимической лаборатории (топик lab.results). Формат — contracts/events/lab-result.schema.json -----
+// ----- Анализы из алхимической алхимической лаборатории (топик lab.results). Формат — contracts/events/lab-result.schema.json -----
 type LabResult = { resultId: string; mrn: string; test: string; value: number; unit: string; flag?: "low" | "normal" | "high"; takenAt: string };
 
 function labProblem(v: unknown): string | null {
