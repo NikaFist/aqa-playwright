@@ -153,6 +153,11 @@ textarea.code { min-height: 180px; font: 14px/1.45 ui-monospace, Menlo, monospac
 .grade .btn { flex: 1 1 0; min-width: 0; padding-inline: 6px }
 .st { font-size: 14px; color: var(--mute) }
 .st.err { color: var(--bad) }
+.btn.mic.rec { background: #b3261e; border-color: #b3261e; color: #fff }
+.btn.mic.rec::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #fff; margin-right: 8px; vertical-align: 1px }
+html.anim .btn.mic.rec::before { animation: micblink 1s infinite }
+html.world .btn.mic.rec { background: linear-gradient(180deg, #e0574b, #a8231a); border-color: #a8231a; color: #fff; box-shadow: 0 4px 0 #5e120c, 0 0 18px #ff5a4a55 }
+@keyframes micblink { 50% { opacity: .2 } }
 .donebox { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 12%, var(--surface)); color: var(--good); font-weight: 600 }
 .pager { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap }
 .pager i { width: 10px; height: 10px; border-radius: 50%; background: var(--chip); border: 1px solid var(--line) }
@@ -939,7 +944,7 @@ function hpBar(b, to, cls = "") {
   return { html: `<span class="hpwrap ${cls}"><span class="hpbar boss"><i style="--from:${from}%;--to:${to}%"></i></span>${dmg > 0 ? `<b class="dmg">−${dmg}%</b>` : ""}</span>`, dmg };
 }
 const DAILY = W ? W.daily : { icon: "🎯", name: "Побочный квест дня", streak: "🔥", streak_name: "огонёк" };
-const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
 const KEYS = ["(", ")", "{", "}", "[", "]", "\"", "'", "`", ";", ".", ",", "=>", "=", ":", "/", "<", ">", "await ", "expect(", "page.", "getByRole(", "  "];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1048,14 +1053,14 @@ function readable(el) {
 
 // ---- Gemini (ключ тот же, что был в тренажёре и практике) ----
 const geminiKey = () => lsRaw("gemini-key");
-async function gemini(text) {
+async function gemini(text, media) {
   let saved = lsRaw("gemini-model"), last;
   for (const model of [...new Set([saved, ...GEMINI_MODELS].filter(Boolean))]) {
     let res;
     try {
       res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
-        body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json" } }),
+        body: JSON.stringify({ contents: [{ parts: [...(media ? [{ inline_data: media }] : []), { text }] }], generationConfig: { responseMimeType: "application/json" } }),
       });
     } catch (e) { throw { code: "net", detail: "Нет связи с Gemini: " + e.message } }
     if (res.ok) {
@@ -1077,6 +1082,49 @@ const geminiErr = e => ({
   region: "Google не даёт Gemini API из этой страны. Попробуй с VPN.",
   rate_limited: "Лимит бесплатного ключа. Подожди минуту и попробуй снова.",
 })[e.code] || ("Не получилось проверить: " + (e.detail || e.message || e.code));
+// ---- 🎙 диктовка: пишем звук (MediaRecorder), Gemini расшифровывает, текст — в поле ответа ----
+// на iPhone пишет audio/mp4, в Chrome — audio/webm; Gemini понимает оба
+const canDictate = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+const blobB64 = b => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = bad; r.readAsDataURL(b) });
+function dictation(btn, st, ta, onText) {
+  if (!canDictate()) { btn.hidden = true; return }
+  let rec = null, chunks = [], stream = null, timer = null, t0 = 0;
+  const label = "🎙 Надиктовать ответ";
+  btn.textContent = label;
+  const stopTracks = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; clearInterval(timer) };
+  btn.onclick = async () => {
+    if (rec) { rec.stop(); return }
+    if (!geminiKey()) { st.innerHTML = NOKEY; return }
+    st.className = "st";
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+    catch (e) { st.className = "st err"; st.textContent = "Нет доступа к микрофону. iPhone: Настройки → Safari → Микрофон → «Спрашивать» или «Разрешить», потом нажми ещё раз."; return }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    chunks = [];
+    try { rec = new MediaRecorder(stream) } catch (e) { stopTracks(); st.className = "st err"; st.textContent = "Запись звука здесь не работает. Нажми 🎤 на клавиатуре и диктуй в поле."; return }
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) };
+    rec.onstop = async () => {
+      const type = (rec.mimeType || chunks[0]?.type || "audio/mp4").split(";")[0];
+      rec = null; stopTracks(); btn.textContent = label; btn.classList.remove("rec");
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 2000) { st.textContent = "Запись получилась пустой. Нажми и говори, потом «Готово»."; return }
+      btn.disabled = true; st.textContent = "Gemini расшифровывает…";
+      try {
+        const r = await gemini(`Это запись ответа ученицы (русский, могут быть английские термины: Playwright, locator, assert, fixture и т.п.). Расшифруй речь дословно, но без «э-э», «ну», повторов и оговорок. Английские термины пиши латиницей, а названия методов и кода — как в коде: getByRole, toBeVisible, page.goto, beforeEach. Ничего не добавляй от себя и не исправляй смысл.
+Верни ТОЛЬКО JSON: {"text": "расшифровка"} — если речи не слышно, {"text": ""}.`, { mime_type: type, data: await blobB64(blob) });
+        const text = (r.text || "").trim();
+        if (!text) { st.textContent = "Не расслышал. Попробуй ещё раз, ближе к микрофону."; return }
+        ta.value = ta.value.trim() ? ta.value.trimEnd() + " " + text : text;
+        ta.dispatchEvent(new Event("input"));
+        st.textContent = ""; onText?.();
+      } catch (e) { st.className = "st err"; st.textContent = geminiErr(e) }
+      finally { btn.disabled = false }
+    };
+    rec.start(); t0 = Date.now(); btn.classList.add("rec");
+    const tick = () => { const sec = Math.round((Date.now() - t0) / 1000); btn.textContent = `⏹ Готово · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; if (sec >= 180) rec?.stop() };
+    tick(); timer = setInterval(tick, 500);
+    st.textContent = "Слушаю. Говори, потом нажми «Готово» — Gemini расшифрует и проверит.";
+  };
+}
 const NOKEY = `Нужен ключ Gemini — <a href="#bag/settings">рюкзак → Настройки</a>. Без ключа: открой ответ и отметь сама.`;
 
 // ---- markdown: ссылки на другие темы открываем в квесте, ссылки на файлы на компьютере — просто текст ----
@@ -1442,7 +1490,8 @@ function stepText(ch, s, i, body, next) {
 function stepQuestion(ch, s, i, body, next) {
   const mem = lsGet("trainer", {}), prev = mem[s.card];
   body.innerHTML = `<p class="qtext" id="q">${esc(s.q)}</p>
-    <textarea class="ans" id="ans" placeholder="Ответь своими словами (можно голосом: 🎤 на клавиатуре) — или просто вслух"></textarea>
+    <textarea class="ans" id="ans" placeholder="Ответь своими словами — или надиктуй кнопкой ниже"></textarea>
+    <button class="btn mic" id="mic" type="button"></button>
     <div class="row"><button class="btn main" id="check">Проверить с Gemini</button><button class="btn" id="show">Показать ответ</button></div>
     <div class="st" id="st">${prev ? "Прошлый раз: " + GRADES[prev] : ""}</div>
     <div id="res" hidden class="fb"></div>`;
@@ -1495,6 +1544,7 @@ ${ans}
     } catch (e) { $("st").textContent = geminiErr(e); $("st").className = "st err" }
     finally { $("check").disabled = false }
   };
+  dictation($("mic"), $("st"), $("ans"), () => $("check").click());
   if (voiceAuto()) speak(s.q);
 }
 
@@ -1514,7 +1564,7 @@ function stepTask(ch, s, i, body, next) {
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
         <div class="keys" id="keys" aria-label="Символы"></div>
         <textarea class="code" id="ans" placeholder="Твой код или ответ…" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
-        <button class="btn main" id="check">Проверить</button>
+        <div class="row"><button class="btn mic" id="mic" type="button"></button><button class="btn main" id="check">Проверить</button></div>
         <div class="st" id="st"></div>
         <div class="fb" id="fb" hidden></div>
       </div></details>`;
@@ -1555,6 +1605,7 @@ function stepTask(ch, s, i, body, next) {
     b.onclick = () => { const ta = $("ans"); ta.setRangeText(KEYS[k], ta.selectionStart, ta.selectionEnd, "end"); ta.focus(); ta.oninput() };
   });
   drawFb(st.last);
+  dictation($("mic"), $("st"), $("ans"), () => $("check").click());
   $("check").onclick = async () => {
     const answer = $("ans").value.trim();
     if (!answer) { $("st").textContent = "Сначала напиши код или ответ."; return }
