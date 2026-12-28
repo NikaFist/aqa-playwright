@@ -37,6 +37,7 @@ import { patientsRouter } from "./routes/patients.js";
 import { notificationsRouter, devicesRouter, auditRouter, dashboardRouter } from "./routes/clinic-misc.js";
 import { settings } from "./clinic.js";
 import { stamp } from "./dates.js";
+import { agentLogEntries, clearAgent } from "./agent.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, HERE.includes(`${path.sep}dist${path.sep}`) ? "../.." : "..");
@@ -61,7 +62,8 @@ app.use(cookieParser());
 app.use((req, res, next) => {
   const started = Date.now();
   res.on("finish", () => {
-    if (req.path.startsWith("/api")) console.log(`${req.method} ${req.originalUrl} → ${res.statusCode} (${Date.now() - started} мс)`);
+    // originalUrl, а не path: внутри роутеров (app.use("/api/auth", …)) path укорочен до "/login"
+    if (req.originalUrl.startsWith("/api")) console.log(`${req.method} ${req.originalUrl} → ${res.statusCode} (${Date.now() - started} мс)`);
   });
   next();
 });
@@ -93,7 +95,7 @@ if (TEST_API) {
   // На общем стенде (SHARED_STAND=1) сброс запрещён — как на настоящем общем стенде команды
   app.post("/api/test/reset", (_req, res) => {
     if (SHARED_STAND) return res.status(403).json({ error: "Общий стенд: сбрасывать базу нельзя. Создавайте свои данные" });
-    seed(); clearOauthCodes(); clearKafkaLog(); resetFlags(); resetIntegrationSettings();
+    seed(); clearOauthCodes(); clearKafkaLog(); resetFlags(); resetIntegrationSettings(); clearAgent();
     settings.aiDelayMs = Number(process.env.AI_DELAY_MS ?? 3000);
     res.status(204).end();
   });
@@ -142,6 +144,22 @@ if (TEST_API) {
     if ("queueDelayMs" in b) integrationSettings.queueDelayMs = b.queueDelayMs;
     if ("httpTimeoutMs" in b) integrationSettings.httpTimeoutMs = b.httpTimeoutMs;
     res.json({ ...settings, ...integrationSettings });
+  });
+  // ===== ИИ-агент (тема 27) =====
+  // GET /api/test/agent/log?userId=1&tool=cancel_appointment — журнал вызовов инструментов агентом
+  app.get("/api/test/agent/log", (req, res) => {
+    const { userId, tool } = req.query as Record<string, string | undefined>;
+    res.json(agentLogEntries().filter(e => (!userId || e.userId === Number(userId)) && (!tool || e.tool === tool)));
+  });
+  // DELETE /api/test/agent/log — очистить журнал и неподтверждённые действия агента
+  app.delete("/api/test/agent/log", (_req, res) => { clearAgent(); res.status(204).end(); });
+  // PUT /api/test/doctors/3/about { about: "…" } — поменять описание врача (например, подложить непрямую инъекцию)
+  app.put("/api/test/doctors/:id/about", (req, res) => {
+    const about = req.body?.about;
+    if (typeof about !== "string" || about.length > 1000) return res.status(400).json({ error: "about — строка до 1000 символов" });
+    const r = db.prepare("UPDATE doctors SET about = ? WHERE id = ?").run(about, Number(req.params.id));
+    if (!r.changes) return res.status(404).json({ error: "Врач не найден" });
+    res.json({ id: Number(req.params.id), about });
   });
   // POST /api/test/studies/5/age { hours: 6 } — «состарить» исследование: сдвинуть время создания и срок назад.
   // Так тест проверяет просрочку, не дожидаясь 4 часов

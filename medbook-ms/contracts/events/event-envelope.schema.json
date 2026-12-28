@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Конверт любого события между сервисами MedBook",
+  "type": "object",
+  "required": ["eventId", "type", "occurredAt", "source", "correlationId", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "Уникальный id события — по нему получатель отсеивает повторы" },
+    "type": {
+      "type": "string",
+      "enum": ["user.created", "user.updated", "appointment.created", "appointment.cancelled", "payment.created", "payment.succeeded",
+               "payment.failed", "study.signed", "email.send", "bell.send", "sms.status"]
+    },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "source": { "type": "string", "enum": ["auth", "clinic", "cardio", "notifications", "payments"], "description": "Какой сервис отправил" },
+    "correlationId": { "type": ["string", "null"], "description": "X-Request-Id запроса, из-за которого появилось событие — по нему событие находят в логах" },
+    "data": { "type": "object" }
+  }
+}

@@ -1,0 +1,700 @@
+# Сгенерировано scripts/gen-contracts.ts — правьте генератор, а не этот файл
+openapi: 3.0.3
+info:
+  title: MedBook · сервис clinic
+  version: 1.4.2
+  description: >-
+    Сервис clinic, порт 4020. Адреса /internal/* — только для других сервисов
+    (gateway их наружу не пускает).
+
+
+    Как войти: получите токен через POST http://localhost:4000/api/auth/login и
+    нажмите «Authorize».
+servers:
+  - url: http://localhost:4020
+tags:
+  - name: auth
+  - name: doctors
+  - name: appointments
+  - name: profile
+  - name: admin
+  - name: assistant
+  - name: test
+  - name: studies
+    description: Исследования ЭКГ (кардио-отделение)
+  - name: patients
+  - name: clinic
+    description: Уведомления, аппараты, журнал действий, дашборд
+  - name: integrations
+    description: Оплата, вебхуки, фичи, очередь задач (тема 24). Почта — /mail/api,
+      SMS — /ext/sms/api, PayDemo — порт 3001
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Проверьте поля формы
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            email: Введите корректный email
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          example: anna@medbook.test
+        name:
+          type: string
+          example: Анна Петрова
+        phone:
+          type: string
+          nullable: true
+          example: "+375291112233"
+        role:
+          type: string
+          enum:
+            - patient
+            - nurse
+            - doctor
+            - head
+            - admin
+        ecgStaff:
+          type: boolean
+          description: Доступен ли модуль ЭКГ
+        blocked:
+          type: boolean
+        avatar:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Ирина Соколова
+        specialty:
+          type: string
+          example: Терапевт
+        experience:
+          type: integer
+          example: 12
+        rating:
+          type: number
+          example: 4.8
+        price:
+          type: integer
+          example: 45
+        room:
+          type: string
+        about:
+          type: string
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          example: 2026-12-30
+        time:
+          type: string
+          example: 10:00
+        reason:
+          type: string
+        sms:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - booked
+            - cancelled
+            - done
+        doctor:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            specialty:
+              type: string
+        patient:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+    StudyListItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        number:
+          type: string
+          example: ECG-2026-00003
+        priority:
+          type: string
+          enum:
+            - cito
+            - urgent
+            - routine
+        status:
+          type: string
+          enum:
+            - new
+            - in_progress
+            - review
+            - signed
+            - cancelled
+        patient:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            mrn:
+              type: string
+              example: MK-000002
+        assignee:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        createdAt:
+          type: string
+          example: 2026-12-22T09:10:00
+        dueAt:
+          type: string
+          example: 2026-12-22T10:10:00
+        overdue:
+          type: boolean
+        aiStatus:
+          type: string
+          enum:
+            - pending
+            - ready
+            - failed
+    Conclusion:
+      type: object
+      properties:
+        version:
+          type: integer
+          description: Растёт при каждом сохранении
+        rhythm:
+          type: string
+          nullable: true
+          enum:
+            - sinus
+            - af
+            - flutter
+            - tachy
+            - brady
+            - other
+        hr:
+          type: integer
+          nullable: true
+          description: ЧСС 20–300
+        pr:
+          type: integer
+          nullable: true
+          description: мс
+          60–400: null
+        qrs:
+          type: integer
+          nullable: true
+          description: мс
+          40–200: null
+        qt:
+          type: integer
+          nullable: true
+          description: мс
+          200–700: null
+        findings:
+          type: array
+          items:
+            type: string
+            enum:
+              - NONE
+              - PVC
+              - PAC
+              - AVB1
+              - RBBB
+              - ISCH
+        text:
+          type: string
+        reviewComment:
+          type: string
+          nullable: true
+    Study:
+      allOf:
+        - $ref: "#/components/schemas/StudyListItem"
+        - type: object
+          properties:
+            ai:
+              type: object
+              properties:
+                status:
+                  type: string
+                hr:
+                  type: integer
+                  nullable: true
+            findings:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  code:
+                    type: string
+                  label:
+                    type: string
+                  confidence:
+                    type: number
+                  startMs:
+                    type: integer
+                    nullable: true
+                  endMs:
+                    type: integer
+                    nullable: true
+                  decision:
+                    type: string
+                    nullable: true
+                    enum:
+                      - accepted
+                      - rejected
+            markers:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  type:
+                    type: string
+                  timeMs:
+                    type: integer
+            conclusion:
+              $ref: "#/components/schemas/Conclusion"
+            can:
+              type: object
+              description: Что текущему пользователю можно сделать с исследованием
+              properties:
+                take:
+                  type: boolean
+                edit:
+                  type: boolean
+                submit:
+                  type: boolean
+                sign:
+                  type: boolean
+                return:
+                  type: boolean
+                amend:
+                  type: boolean
+                assign:
+                  type: boolean
+                cancel:
+                  type: boolean
+                report:
+                  type: boolean
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        mrn:
+          type: string
+          example: MK-000001
+        fullName:
+          type: string
+          example: Анна Петрова
+        birthDate:
+          type: string
+          nullable: true
+          example: 1988-03-14
+        age:
+          type: integer
+          nullable: true
+        sex:
+          type: string
+          nullable: true
+          enum:
+            - M
+            - F
+        phone:
+          type: string
+          nullable: true
+        hasAccount:
+          type: boolean
+  responses:
+    Conflict:
+      description: Конфликт состояния (уже взято
+      уже изменено: null
+      не тот статус): null
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    BadRequest:
+      description: Ошибка в данных
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Не вошла или токен истёк
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Нет прав
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+security:
+  - bearer: []
+paths:
+  /api/doctors:
+    get:
+      tags:
+        - doctors
+      summary: Список врачей
+      security: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Часть имени
+          без учёта регистра: null
+        - name: specialty
+          in: query
+          schema:
+            type: string
+          example: Терапевт
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - name
+              - -rating
+              - price
+              - -price
+              - -experience
+            default: name
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 6
+            maximum: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Doctor"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+                  pages:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/doctors/specialties:
+    get:
+      tags:
+        - doctors
+      summary: Все специальности
+      security: []
+      responses:
+        "200":
+          description: OK
+  /api/doctors/{id}:
+    get:
+      tags:
+        - doctors
+      summary: Один врач
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/doctors/{id}/slots:
+    get:
+      tags:
+        - doctors
+      summary: Время приёма на дату (отвечает медленно, 0,3–1,5 с)
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            example: 2026-12-30
+      responses:
+        "200":
+          description: "slots: [{ time, free }]. В выходные — пустой список"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/appointments:
+    get:
+      tags:
+        - appointments
+      summary: Мои записи (врач — к себе, админ — все)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - upcoming
+              - past
+              - cancelled
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags:
+        - appointments
+      summary: Записаться к врачу (только пациент)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - doctorId
+                - date
+                - time
+                - reason
+              properties:
+                doctorId:
+                  type: integer
+                  example: 3
+                date:
+                  type: string
+                  example: 2026-12-30
+                time:
+                  type: string
+                  example: 11:00
+                reason:
+                  type: string
+                  example: Болит голова по утрам
+                sms:
+                  type: boolean
+                  example: true
+      responses:
+        "201":
+          description: Создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Время занято
+  /api/appointments/summary:
+    get:
+      tags:
+        - appointments
+      summary: "Сводка для главной: сколько предстоящих записей"
+      responses:
+        "200":
+          description: "{ upcoming, total }"
+  /api/appointments/export.csv:
+    get:
+      tags:
+        - appointments
+      summary: Скачать записи файлом CSV
+      responses:
+        "200":
+          description: Файл
+          content:
+            text/csv: {}
+  /api/appointments/{id}/cancel:
+    post:
+      tags:
+        - appointments
+      summary: Отменить свою запись
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Уже отменена или завершена
+  /api/appointments/{id}/complete:
+    post:
+      tags:
+        - appointments
+      summary: Отметить приём проведённым (только врач)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /health:
+    get:
+      tags:
+        - служебное
+      summary: "Жив ли сервис: версия, порт, время работы, брокер"
+      responses:
+        "200": &a1
+          description: OK
+  /internal/logs:
+    get:
+      tags:
+        - служебное
+      summary: Логи этого сервиса по X-Request-Id
+      parameters:
+        - name: requestId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200": *a1
+  /internal/test/settings:
+    post:
+      tags:
+        - тестовое API
+      summary: Тестовые настройки (рассылает gateway)
+      responses:
+        "200": *a1
+  /internal/test/flags:
+    post:
+      tags:
+        - тестовое API
+      summary: Фичи (рассылает gateway)
+      responses:
+        "200": *a1
+  /internal/appointments/{id}:
+    get:
+      tags:
+        - внутреннее
+      summary: "Запись к врачу для payments: чья, статус, врач и цена"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200": *a1
+        "404": *a1
+  /internal/appointments:
+    get:
+      tags:
+        - внутреннее
+      summary: Записи пациента для медкарты в cardio
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200": *a1
+  /internal/test/reset:
+    post:
+      tags:
+        - тестовое API
+      summary: Сбросить тестовые данные сервиса (вызывает gateway при /api/test/reset)
+      responses:
+        "204": *a1

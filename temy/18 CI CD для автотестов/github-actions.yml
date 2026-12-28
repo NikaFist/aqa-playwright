@@ -4,6 +4,9 @@
 #   .github/workflows/tests.yml
 #   medbook/      приложение
 #   moi-testy/    тесты (playwright.config.ts сам поднимает MedBook)
+# Версии готовых шагов (@v7) — действующие на декабрь 2026.
+# Новые версии смотри на github.com/actions/<имя> → Releases.
+# Пример с шардами и общим отчётом — Практика, задание 7.
 
 name: Автотесты MedBook
 
@@ -42,10 +45,10 @@ jobs:
       PLAYWRIGHT_HTML_OPEN: never
     steps:
       - name: Забрать код
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Node.js 24 + кэш npm
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -61,29 +64,12 @@ jobs:
         working-directory: moi-testy
         run: npm ci
 
-      - name: Узнать версию Playwright
-        id: pw
-        working-directory: moi-testy
-        run: |
-          VERSION=$(npx playwright --version | cut -d' ' -f2)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Кэш браузеров
-        id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}
-
+      # Браузеры НЕ кэшируем: так советует документация Playwright.
+      # Скачать их не дольше, чем достать из кэша, а системные
+      # библиотеки Linux в кэш всё равно не попадают.
       - name: Скачать chromium и системные библиотеки
-        if: steps.pw-cache.outputs.cache-hit != 'true'
         working-directory: moi-testy
         run: npx playwright install --with-deps chromium
-
-      - name: Только системные библиотеки (браузер уже в кэше)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        working-directory: moi-testy
-        run: npx playwright install-deps chromium
 
       - name: Тесты
         working-directory: moi-testy
@@ -92,7 +78,7 @@ jobs:
         run: npx playwright test --reporter=list,html,junit
 
       - name: HTML-отчёт в артефакты
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }} # и когда тесты упали
         with:
           name: playwright-report
@@ -100,7 +86,7 @@ jobs:
           retention-days: 14
 
       - name: Трейсы, скриншоты, видео, junit
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: test-results

@@ -7,11 +7,11 @@
 import json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-TEMY = os.path.join(ROOT, "temy")
-OUT = os.path.join(ROOT, "_iphone")
+TEMY = os.environ.get("AQA_TEMY") or os.path.join(ROOT, "temy")  # AQA_TEMY / AQA_OUT — только для проверки сборки на копии
+OUT = os.environ.get("AQA_OUT") or os.path.join(ROOT, "_iphone")
 ACCENT = "#0f766e"
 # слой курса по номеру темы (для подписи в тренажёре)
-LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (22, "слой 5"), (23, "слой 4"), (24, "слой 4"), (25, "слой 4")]
+LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (22, "слой 5"), (23, "слой 4"), (24, "слой 4"), (25, "слой 4"), (26, "слой 4"), (27, "слой 5"), (29, "слой 4")]
 
 
 
@@ -29,6 +29,24 @@ def layer(folder):
     return next(name for last, name in LAYERS if n <= last)
 
 
+def section(md, title):
+    """Текст раздела «## title…» до следующего заголовка «## » (заголовки внутри ``` не считаются)."""
+    lines, out, inside, fence = md.split("\n"), None, False, False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            fence = not fence
+        if not fence and line.startswith("## "):
+            if inside:
+                break
+            inside = line[3:].strip().startswith(title)
+            if inside:
+                out = []
+            continue
+        if inside:
+            out.append(line)
+    return None if out is None else "\n".join(out)
+
+
 cards, topics, theory = [], [], []
 for folder in sorted(os.listdir(TEMY)):
     path = os.path.join(TEMY, folder)
@@ -42,12 +60,21 @@ for folder in sorted(os.listdir(TEMY)):
     if not files:
         continue
     theory.append({"t": folder, "files": files})
-    sec = files[0]["md"].split("## 🧠 Проверь себя", 1)
-    if len(sec) == 2:
-        topics.append({"t": folder, "b": layer(folder)})
-        for i, (q, a) in enumerate(re.findall(r"<summary>(.*?)</summary>(.*?)</details>", sec[1], re.S)):
+    md = files[0]["md"]
+    # «🧠 Проверь себя» — обычная колода; «🇬🇧 English: на собеседовании» — отдельная колода (en: true).
+    # Каждый раздел берётся только до следующего «## », поэтому разделы не смешиваются, в каком бы порядке ни шли
+    for title, en in (("🧠 Проверь себя", False), ("🇬🇧 English", True)):
+        sec = section(md, title)
+        if sec is None:
+            continue
+        if not en:
+            topics.append({"t": folder, "b": layer(folder)})
+        for i, (q, a) in enumerate(re.findall(r"<summary>(.*?)</summary>(.*?)</details>", sec, re.S)):
             q = re.sub(r"<b>\s*\d+\.\s*</b>\s*", "", q)
-            cards.append({"id": f"{folder}#{i}", "t": folder, "q": plain(q), "a": plain(a)})
+            card = {"id": f"{folder}#{'en' if en else ''}{i}", "t": folder, "q": plain(q), "a": plain(a)}
+            if en:
+                card["en"] = True
+            cards.append(card)
 
 
 # практические задания: «## Задание N» и «## 🏥 На большом приложении» из Практика.md
@@ -75,6 +102,55 @@ APP = {"pw": "1.61",
        "openapi": open(os.path.join(MEDBOOK, "server", "openapi.yaml"), encoding="utf-8").read()}
 
 
+# ---- игра (ИГРА.md): официальные очки из igra.json + значки + трофеи (без спойлеров) ----
+def read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+RANKS = [{"icon": "🌱", "name": "Стажёр", "xp": 0}, {"icon": "🔍", "name": "Младший автоматизатор", "xp": 500},
+         {"icon": "🧪", "name": "Junior AQA", "xp": 1500}, {"icon": "⚙️", "name": "Junior+ AQA", "xp": 3500},
+         {"icon": "🚀", "name": "Middle AQA", "xp": 6000}, {"icon": "👑", "name": "Архитектор тестов", "xp": 9000}]
+BOSSES = [
+    {"n": 1, "name": "Привратник", "icon": "🛡️", "topics": ["01", "02", "03"], "after": "01–03", "goal": "Запустить MedBook тремя способами и объяснить, что происходит при клике «Войти»"},
+    {"n": 2, "name": "Повелитель терминала", "icon": "⌨️", "topics": ["04", "05", "06"], "after": "04–06", "goal": "Без подсказок: Git-репозиторий и маленькая программа на TypeScript"},
+    {"n": 3, "name": "Первый смоук", "icon": "💨", "topics": ["07", "08", "09", "10"], "after": "07–10", "goal": "Смоук-набор на запись к врачу с нуля"},
+    {"n": 4, "name": "Фреймворк", "icon": "🏗️", "topics": ["11", "12", "13", "14", "15", "16", "17"], "after": "11–17", "goal": "Свой мини-фреймворк: Page Object, вход под ролями, API, моки, отчёт"},
+    {"n": 5, "name": "Конвейер", "icon": "☁️", "topics": ["23", "18", "19"], "after": "23, 18, 19", "goal": "Тесты сами гоняются в GitHub Actions на каждый пуш"},
+    {"n": 6, "name": "Кардио-отделение", "icon": "❤️", "topics": ["22", "24"], "after": "22, 24", "goal": "Стратегия и критичный набор для кардио-отделения"},
+    {"n": 7, "name": "Распад монолита", "icon": "🧩", "topics": ["26", "25"], "after": "26, 25", "goal": "Одни тесты на монолите и микросервисах + падение сервиса"},
+    {"n": 8, "name": "Финальный босс: собеседование", "icon": "👑", "topics": ["20", "21"], "after": "20, 21", "goal": "Пробное собеседование на Middle AQA с Claude"},
+]
+igra = read_json(os.path.join(ROOT, "igra.json"), {})
+journal = igra.get("journal", [])
+topics_done = [str(t).zfill(2) for t in igra.get("topics_done", [])]
+bugs_found = set(igra.get("bugs_found", []))
+trophies = None
+data = read_json(os.path.join(ROOT, "СПОЙЛЕРЫ", "трофеи.json"), None)  # в публичной копии репо его нет
+if data:
+    # в телефон — только загадка; название — только у найденных; описание и место бага не попадают никогда
+    trophies = [{"riddle": t["riddle"], "name": t["name"] if t["id"] in bugs_found else ""} for t in data["trophies"]]
+pool = [c for c in cards if c["t"][:2] in topics_done] or [c for c in cards if c["t"].startswith("01")]
+GAME = {
+    "ranks": RANKS, "bosses": BOSSES, "trophies": trophies,
+    "badges": read_json(os.path.join(ROOT, "_игра-значки.json"), {"badges": []})["badges"],
+    "rewards": [{k: r.get(k) for k in ("when", "rank_xp", "boss", "text")} for r in igra.get("rewards", [])] or [
+        {"when": "Звание «Младший автоматизатор»", "rank_xp": 500, "text": ""}, {"when": "Босс 3: первый смоук", "boss": 3, "text": ""},
+        {"when": "Звание «Junior AQA»", "rank_xp": 1500, "text": ""}, {"when": "Босс 5: тесты в CI", "boss": 5, "text": ""},
+        {"when": "Звание «Middle AQA»", "rank_xp": 6000, "text": ""}, {"when": "Финальный босс", "boss": 8, "text": ""}],
+    "official": {"xp": sum(int(j.get("xp", 0)) for j in journal), "journal": journal[-8:][::-1], "topics": topics_done,
+                 "bosses": [int(b) for b in igra.get("bosses_won", [])], "bugs": sorted(bugs_found),
+                 "achievements": igra.get("achievements", [])},
+    "cards": pool,
+    "poolNote": "Вопросы — из пройденных тем." if any(c["t"][:2] in topics_done for c in cards) else "Пока ни одна тема не отмечена пройденной — вопросы из темы 01.",
+    "built": __import__("datetime").date.today().strftime("%d.%m.%Y"),
+}
+GAME_CORE = "<script>\n" + open(os.path.join(ROOT, "_игра-ядро.js"), encoding="utf-8").read() + "\n</script>\n"
+
+
 def js(data):
     """JSON внутрь <script>: без </script> в тексте."""
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -98,7 +174,8 @@ def head(title):
 
 NAV_CSS = """<style>
 .appnav { display: flex; gap: 6px; max-width: 720px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)) }
-.appnav a { flex: 1; text-align: center; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600 }
+.appnav a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; line-height: 1.2; white-space: nowrap }
+.appnav a span:first-child { font-size: 18px; line-height: 1.2 }
 .appnav a[aria-current] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
 </style>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
@@ -106,9 +183,11 @@ NAV_CSS = """<style>
 
 
 def nav(current):
-    links = [("theory.html", "📖 Темы"), ("./", "🎯 Вопросы"), ("practice.html", "🛠 Практика")]
+    # 4 вкладки на ширине iPhone (~393px): значок сверху, короткая подпись снизу
+    links = [("theory.html", "📖", "Темы"), ("./", "🎯", "Вопросы"), ("practice.html", "🛠", "Практика"), ("game.html", "🏆", "Игра")]
     return '<nav class="appnav">' + "".join(
-        f'<a href="{href}"{" aria-current=page" if href == current else ""}>{label}</a>' for href, label in links) + "</nav>\n"
+        f'<a href="{href}"{" aria-current=page" if href == current else ""}><span aria-hidden="true">{ico}</span><span>{label}</span></a>'
+        for href, ico, label in links) + "</nav>\n"
 
 
 # страница теории — та же, что в «Собеседовании», но данные просто из theory.json
@@ -133,7 +212,7 @@ MANIFEST = {
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
 SW = """const CACHE = "aqa";
-const FILES = ["./", "theory.html", "practice.html", "theory.json", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+const FILES = ["./", "theory.html", "practice.html", "game.html", "theory.json", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting() });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
@@ -160,17 +239,34 @@ def write(name, content):
 
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
-write("index.html", head("Тренажёр автоматизации") + NAV_CSS + "</head><body>\n" + nav("./") + page + "\n</body></html>\n")
+write("index.html", head("Тренажёр автоматизации") + NAV_CSS + GAME_CORE + "</head><body>\n" + nav("./") + page + "\n</body></html>\n")
 write("theory.html", head("Автоматизация: темы") + UNLOCK + STYLE + "\n" + NAV_CSS + "</head><body>\n"
       + nav("theory.html") + THEORY_PAGE.replace("__MARKED__", marked) + "\n</body></html>\n")
 practice = open(os.path.join(ROOT, "_практика-шаблон.html"), encoding="utf-8").read()
 practice = practice.replace("__TASKS__", js(tasks)).replace("__APP__", js(APP)).replace("__MARKED__", marked)
 write("practice.html", head("Автоматизация: практика") + STYLE + "\n" + NAV_CSS + "</head><body>\n"
       + nav("practice.html") + practice + "\n</body></html>\n")
+game = open(os.path.join(ROOT, "_игра-шаблон.html"), encoding="utf-8").read().replace("__GAME__", js(GAME))
+write("game.html", head("Автоматизация: игра") + STYLE + "\n" + NAV_CSS + GAME_CORE + "</head><body>\n" + nav("game.html") + game + "\n</body></html>\n")
 write("theory.json", json.dumps({"topics": theory, "paths": {}, "images": {}}, ensure_ascii=False))
 write("manifest.webmanifest", json.dumps(MANIFEST, ensure_ascii=False, indent=1))
 write("sw.js", SW)
 icon(180, os.path.join(OUT, "icon-180.png"))
 icon(512, os.path.join(OUT, "icon-512.png"))
+# проверка: в телефоне нет текста из спойлеров (описание багов и названия ненайденных трофеев)
+leaks = []
+for spoiler in ("баги.md", "баги-микросервисы.md", "баги-агент.md", "баги-уязвимости.md"):
+    p = os.path.join(ROOT, "СПОЙЛЕРЫ", spoiler)
+    if os.path.exists(p):
+        for row in re.findall(r"(?m)^\|\s*\d+\s*\|(.*)\|\s*$", open(p, encoding="utf-8").read()):
+            leaks += [c.strip() for c in row.split("|")[1:3] if len(c.strip()) > 25]  # колонки «Баг» и «Чем ловится»
+data = read_json(os.path.join(ROOT, "СПОЙЛЕРЫ", "трофеи.json"), {"trophies": []})
+leaks += [t["name"] for t in data["trophies"] if t["id"] not in bugs_found]
+game_html = open(os.path.join(OUT, "game.html"), encoding="utf-8").read()
+found = [x for x in leaks if x in game_html]
+if found:
+    shutil.rmtree(OUT)
+    raise SystemExit("СТОП: в game.html попал спойлер: " + found[0])
 size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) / 1e6
-print(f"Готово: {OUT} ({size:.1f} МБ, {len(theory)} тем, {len(cards)} вопросов, {len(tasks)} заданий практики)")
+n_en = sum(1 for c in cards if c.get("en"))
+print(f"Готово: {OUT} ({size:.1f} МБ, {len(theory)} тем, {len(cards) - n_en} вопросов + {n_en} English, {len(tasks)} заданий практики)")

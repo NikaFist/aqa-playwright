@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data события sms.status (топик medbook.sms, отправляет notifications, читает clinic)",
+  "type": "object",
+  "required": ["appointmentId", "status"],
+  "properties": {
+    "appointmentId": { "type": "integer", "minimum": 1 },
+    "userId": { "type": "integer", "minimum": 1 },
+    "status": { "type": "string", "enum": ["queued", "sent", "failed"] }
+  }
+}

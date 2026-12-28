@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Вебхук PayDemo → MedBook (POST /api/webhooks/paydemo)",
+  "type": "object",
+  "required": ["id", "type", "created", "data"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^evt_" },
+    "type": { "type": "string", "enum": ["payment.succeeded", "payment.failed"] },
+    "created": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "required": ["sessionId", "orderId", "amount", "currency"],
+      "properties": {
+        "sessionId": { "type": "string", "pattern": "^ps_" },
+        "orderId": { "type": "string" },
+        "amount": { "type": "integer", "minimum": 1 },
+        "currency": { "type": "string" },
+        "reason": { "type": ["string", "null"] },
+        "last4": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

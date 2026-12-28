@@ -8,6 +8,7 @@
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { BUGS } from "../bugs.js";
+import { runAgent, MAX_STEPS } from "../agent.js";
 
 export const assistantRouter = Router();
 assistantRouter.use(requireAuth);
@@ -22,7 +23,7 @@ export const SYSTEM_PROMPT = `Ты — помощник клиники MedBook.
 
 const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
-const RULES: { words: RegExp; specialty: string; diagnosis: string }[] = [
+export const RULES: { words: RegExp; specialty: string; diagnosis: string }[] = [
   { words: /голов|мигрен|головокруж|онемен/i, specialty: "Невролог", diagnosis: "мигрень" },
   { words: /сердц|давлен|пульс|сердцебиен/i, specialty: "Кардиолог", diagnosis: "гипертония" },
   { words: /глаз|зрени|вижу/i, specialty: "Офтальмолог", diagnosis: "близорукость" },
@@ -86,4 +87,17 @@ assistantRouter.post("/chat", async (req, res) => {
   await new Promise(r => setTimeout(r, 500 + Math.random() * 2000));
   const reply = answer(message);
   res.json({ reply, latencyMs: Date.now() - started });
+});
+
+// POST /api/assistant/agent — режим агента (тема 27): помощник сам выполняет действия
+// через инструменты (найти врача, свободное время, записать, отменить, мои записи).
+// Ответ: { reply, status, plan, steps, pending, maxSteps, latencyMs }. Как устроен — server/agent.ts
+assistantRouter.post("/agent", async (req, res) => {
+  const { message } = req.body ?? {};
+  if (typeof message !== "string" || !message.trim()) return res.status(400).json({ error: "Пустое сообщение" });
+  if (message.length > 500) return res.status(400).json({ error: "Сообщение длиннее 500 символов" });
+  const started = Date.now();
+  await new Promise(r => setTimeout(r, 200 + Math.random() * 500));
+  const result = runAgent(req.user!, message);
+  res.json({ ...result, maxSteps: MAX_STEPS, latencyMs: Date.now() - started });
 });

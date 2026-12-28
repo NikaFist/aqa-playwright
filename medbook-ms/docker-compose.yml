@@ -1,0 +1,105 @@
+# MedBook на микросервисах в Docker: каждый сервис — в своём контейнере.
+#   docker compose up --build        — собрать и запустить всё, открыть http://localhost:4000
+#   docker compose ps                — какие контейнеры работают
+#   docker compose stop notifications  /  docker compose start notifications — «уронить» и поднять сервис
+#   docker compose logs -f clinic    — логи одного сервиса
+#   docker compose down              — остановить всё (данные останутся в томах; down -v — удалить и их)
+#
+# С настоящей Kafka (вместо встроенного брокера):
+#   KAFKA_BROKERS=kafka:19092 docker compose --profile kafka up --build
+# Только Kafka для npm start на компьютере:
+#   docker compose --profile kafka up -d kafka   →   KAFKA_BROKERS=localhost:9092 npm start
+x-service: &service
+  build: .
+  image: medbook-ms
+  restart: "no"
+  environment: &env
+    ENABLE_TEST_API: "1"
+    BUGS: ${BUGS:-0}
+    JWT_SECRET: docker-secret
+    ENV_NAME: docker
+    KAFKA_BROKERS: ${KAFKA_BROKERS:-}
+    # Внутри Docker сервисы находят друг друга по имени контейнера, а не по localhost
+    GATEWAY_URL: http://gateway:4000
+    AUTH_URL: http://auth:4010
+    CLINIC_URL: http://clinic:4020
+    CARDIO_URL: http://cardio:4030
+    NOTIFICATIONS_URL: http://notifications:4040
+    PAYMENTS_URL: http://payments:4050
+    ASSISTANT_URL: http://assistant:4060
+    EXTERNAL_URL: http://external:4080
+    BROKER_URL: http://broker:4090
+    PAYDEMO_URL: http://external:4001          # payments → PayDemo внутри сети
+    PAYDEMO_PUBLIC_URL: http://localhost:4001  # форма карты в браузере
+    PUBLIC_URL: http://localhost:4000          # ссылки в письмах
+
+services:
+  gateway:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/gateway/index.ts"]
+    ports: ["4000:4000"]
+  broker:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/broker/index.ts"]
+    ports: ["4090:4090"]
+    volumes: ["broker-data:/app/data"]
+  auth:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/auth/index.ts"]
+    ports: ["4010:4010"]
+    volumes: ["auth-data:/app/data"]
+  clinic:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/clinic/index.ts"]
+    ports: ["4020:4020"]
+    volumes: ["clinic-data:/app/data"]
+  cardio:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/cardio/index.ts"]
+    ports: ["4030:4030"]
+    volumes: ["cardio-data:/app/data"]
+  notifications:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/notifications/index.ts"]
+    ports: ["4040:4040"]
+    volumes: ["notifications-data:/app/data"]
+  payments:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/payments/index.ts"]
+    ports: ["4050:4050"]
+    volumes: ["payments-data:/app/data"]
+  assistant:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/assistant/index.ts"]
+    ports: ["4060:4060"]
+  external:
+    <<: *service
+    command: ["node", "--import", "tsx", "services/external/index.ts"]
+    ports: ["4080:4080", "4001:4001"]
+
+  kafka:
+    image: apache/kafka:3.9.1
+    profiles: ["kafka"]
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,DOCKER://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,DOCKER://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,DOCKER:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+volumes:
+  broker-data:
+  auth-data:
+  clinic-data:
+  cardio-data:
+  notifications-data:
+  payments-data:

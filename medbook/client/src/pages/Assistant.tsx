@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { NavLink } from "react-router";
 import { api, ApiError } from "../api";
+
+// Переключатель режима: чат (отвечает) или агент (действует) — тема 27
+export function ModeSwitch() {
+  return (
+    <nav className="mode-switch" aria-label="Режим помощника">
+      <NavLink to="/assistant" end>💬 Чат</NavLink>
+      <NavLink to="/assistant/agent">🤖 Агент</NavLink>
+    </nav>
+  );
+}
 
 type Msg = { from: "user" | "bot"; text: string };
 
@@ -32,6 +43,7 @@ export function Assistant() {
   return (
     <section className="chat">
       <h1>ИИ-помощник</h1>
+      <ModeSwitch />
       <p className="muted">Подскажет, к какому врачу записаться. Не ставит диагноз и не назначает лечение.</p>
       <div className="messages" role="log" aria-label="Переписка">
         {messages.map((m, i) => (

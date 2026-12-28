@@ -1,0 +1,53 @@
+{
+  "name": "medbook-ms",
+  "version": "2.0.0",
+  "description": "MedBook на микросервисах: тот же продукт, что medbook/, но бэкенд разрезан на сервисы",
+  "scripts": {
+    "start": "tsx scripts/run.ts",
+    "start:bugs": "cross-env BUGS=1 tsx scripts/run.ts",
+    "build": "vite build",
+    "stop": "tsx scripts/ctl.ts stop",
+    "up": "tsx scripts/ctl.ts up",
+    "status": "tsx scripts/ctl.ts status",
+    "reset": "tsx scripts/ctl.ts reset",
+    "logs": "tsx scripts/ctl.ts logs",
+    "contracts": "tsx scripts/gen-contracts.ts",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.json --noEmit"
+  },
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cross-env": "^10.1.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "kafkajs": "^2.2.4",
+    "multer": "^2.5.0",
+    "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.23.16",
+    "ws": "^8.18.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/swagger-ui-express": "^4.1.8",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3"
+  },
+  "allowScripts": {
+    "@scarf/scarf": false,
+    "esbuild@0.28.2": true
+  },
+  "private": true
+}

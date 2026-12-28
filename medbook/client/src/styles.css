@@ -214,3 +214,14 @@ button[aria-pressed="true"] { background: var(--accent); color: #fff; border-col
   input, select, textarea { max-width: 100%; box-sizing: border-box; }
   input[type="file"] { width: 100%; }
 }
+
+/* ИИ-агент (тема 27) */
+.mode-switch { display: flex; gap: 6px; margin: -4px 0 10px; }
+.mode-switch a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 16px; text-decoration: none; color: var(--ink); font-size: 14px; }
+.mode-switch a.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.agent-confirm { display: flex; gap: 6px; margin-top: 8px; }
+.agent-steps { margin-top: 8px; font-size: 13px; white-space: normal; }
+.agent-steps summary { cursor: pointer; color: var(--accent); }
+.agent-steps ol { margin: 4px 0 6px; padding-left: 20px; }
+.agent-steps code { font-size: 12px; word-break: break-all; }
+.agent-warning { color: var(--danger); margin-top: 2px; }

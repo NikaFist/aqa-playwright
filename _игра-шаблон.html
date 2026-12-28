@@ -1,0 +1,283 @@
+<style>
+.g-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px }
+.g-card h2 { font: 600 17px/1.3 var(--display); margin: 0; letter-spacing: -.01em }
+.g-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)) }
+.g-rank { display: flex; gap: 14px; align-items: center }
+.g-rank .ico { font-size: 44px; line-height: 1 }
+.g-rank .name { font: 700 21px/1.2 var(--display) }
+.g-xp { font-variant-numeric: tabular-nums }
+.g-meter { height: 12px; border-radius: 999px; background: var(--chip); overflow: hidden }
+.g-meter i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .6s ease }
+.g-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap }
+.g-fire { display: flex; gap: 12px; align-items: center }
+.g-fire .big { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums }
+.g-fire .flame { font-size: 34px; line-height: 1 }
+.g-fire.off .flame { filter: grayscale(1); opacity: .45 }
+.g-q { font: 500 18px/1.35 var(--display); margin: 0; text-wrap: pretty }
+.g-a { white-space: pre-wrap; background: var(--chip); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin: 0 }
+.g-steps { display: flex; gap: 6px }
+.g-steps i { flex: 1; height: 6px; border-radius: 999px; background: var(--chip) }
+.g-steps i.self { background: var(--good) } .g-steps i.miss { background: var(--bad) } .g-steps i.now { background: var(--accent); opacity: .5 }
+.g-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.g-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px }
+.g-item .ico { font-size: 24px; line-height: 1.2; width: 30px; text-align: center; flex: none }
+.g-item .t { font-weight: 600 }
+.g-item .s { font-size: 14px; color: var(--mute) }
+.g-item.locked { opacity: .55 }
+.g-item.won { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)) }
+.g-item.open { border-color: var(--accent) }
+.g-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px }
+.g-badge { border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center }
+.g-badge .ico { font-size: 30px; line-height: 1.1 }
+.g-badge .t { font-size: 13px; font-weight: 600; line-height: 1.25 }
+.g-badge .s { font-size: 12px; color: var(--mute); line-height: 1.25 }
+.g-badge.got { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)) }
+.g-badge:not(.got) .ico { filter: grayscale(1); opacity: .4 }
+.g-badge:not(.got) .t { color: var(--mute) }
+.g-trophy .riddle { font-style: italic; font-size: 14px; color: var(--mute) }
+.g-trophy.found .t { color: var(--accent) }
+.g-banner { border-radius: 16px; padding: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600; display: flex; flex-direction: column; gap: 4px }
+.g-banner .big { font: 700 19px/1.25 var(--display) }
+.g-banner button { align-self: flex-start; margin-top: 6px; background: var(--accent-ink); color: var(--accent); border: 0 }
+.g-sync input { flex: 1 1 200px; min-width: 0; font: inherit; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg) }
+.g-sync .err { color: var(--bad) } .g-sync .ok { color: var(--good) }
+.g-small { font-size: 13px; color: var(--mute) }
+details.g-more summary { font-size: 15px }
+.g-card[hidden] { display: none }
+a.btn { color: var(--ink); text-align: center; text-decoration: none }
+@media (prefers-reduced-motion: no-preference) { .g-banner { animation: g-pop .45s cubic-bezier(.2, 1.4, .4, 1) } @keyframes g-pop { from { transform: scale(.9); opacity: 0 } } }
+</style>
+<div class="wrap" id="game">
+  <div id="banner"></div>
+  <section class="g-card g-hero" aria-labelledby="rank-name">
+    <div class="g-rank"><span class="ico" id="rank-ico"></span>
+      <div><div class="mute">Звание</div><div class="name" id="rank-name"></div></div></div>
+    <div class="g-row g-xp"><b id="xp-total"></b><span class="mute" id="xp-next"></span></div>
+    <div class="g-meter" role="progressbar" aria-label="Опыт до следующего звания" id="xp-meter"><i id="xp-bar"></i></div>
+    <div class="g-small" id="xp-split"></div>
+  </section>
+
+  <section class="g-card">
+    <div class="g-row">
+      <div class="g-fire" id="fire"><span class="flame">🔥</span><div><div class="big" id="streak"></div><div class="mute" id="streak-s"></div></div></div>
+      <div class="g-small" id="streak-best"></div>
+    </div>
+  </section>
+
+  <section class="g-card" id="mission" aria-labelledby="mission-h">
+    <h2 id="mission-h">🎯 Мини-миссия дня</h2>
+    <div id="mission-body"></div>
+  </section>
+
+  <section class="g-card" aria-labelledby="rewards-h">
+    <h2 id="rewards-h">🎁 Настоящие награды</h2>
+    <div id="reward-next"></div>
+    <details class="g-more"><summary>Все награды</summary><ul class="g-list" id="rewards" style="margin-top:10px"></ul></details>
+  </section>
+
+  <section class="g-card" aria-labelledby="bosses-h">
+    <h2 id="bosses-h">⚔️ Боссы</h2>
+    <ul class="g-list" id="bosses"></ul>
+    <p class="g-small" style="margin:0">Босс проходится с Claude на компьютере: напиши «Босс N». Задания — в папке <code>bossy/</code>.</p>
+  </section>
+
+  <section class="g-card" aria-labelledby="badges-h">
+    <h2 id="badges-h">🏅 Значки <span class="mute" id="badges-n"></span></h2>
+    <div class="g-badges" id="badges"></div>
+  </section>
+
+  <section class="g-card" aria-labelledby="trophies-h">
+    <h2 id="trophies-h">🐞 Коллекция трофеев <span class="mute" id="trophies-n"></span></h2>
+    <p class="g-small" style="margin:0">Спрятанные баги MedBook (режим с багами). Поймала своим автотестом — покажи тест Claude, он засчитает трофей.</p>
+    <ul class="g-list" id="trophies"></ul>
+  </section>
+
+  <section class="g-card" aria-labelledby="journal-h" id="journal-box">
+    <h2 id="journal-h">📒 Последние очки от Claude</h2>
+    <ul class="g-list" id="journal"></ul>
+  </section>
+
+  <section class="g-card g-sync" aria-labelledby="sync-h">
+    <h2 id="sync-h">☁️ Синхронизация</h2>
+    <div id="sync-body"></div>
+  </section>
+  <p class="g-small" id="built"></p>
+</div>
+<script>
+const G = __GAME__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c };
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+const fmt = n => n.toLocaleString("ru-RU");
+
+// ---- что засчитано ----
+const done = new Set(G.official.topics), won = new Set(G.official.bosses), bugs = new Set(G.official.bugs), manual = new Set(G.official.achievements);
+function rankOf(xp) { let i = 0; G.ranks.forEach((r, k) => { if (xp >= r.xp) i = k }); return i }
+function bossState(b) {
+  if (won.has(b.n)) return "won";
+  const prevOk = b.n === 1 || won.has(b.n - 1);
+  return prevOk && b.topics.every(t => done.has(t)) ? "open" : "locked";
+}
+function earned(s) {
+  return G.badges.filter(b => {
+    if (manual.has(b.id)) return true;
+    const a = b.auto; if (!a) return false;
+    if (a.bugs) return bugs.size >= a.bugs;
+    if (a.bosses) return won.size >= a.bosses;
+    if (a.topics) return a.topics.every(t => done.has(t));
+    if (a.topicsCount) return done.size >= a.topicsCount;
+    if (a.missions) return s.missions >= a.missions;
+    if (a.streak) return s.best >= a.streak;
+    if (a.knew) return s.knew >= a.knew;
+    if (a.knewEn) return s.knewEn >= a.knewEn;
+    return false;
+  }).map(b => b.id);
+}
+
+// ---- мини-миссия: 3 вопроса на день, одинаковые весь день ----
+function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+// 3 вопроса «Проверь себя» + 1 английский (если в пройденных темах есть раздел English)
+function todayCards() {
+  const r = rng(parseInt(Game.hash(Game.today()), 36) | 0);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+  return [...shuffle(G.cards.filter(c => !c.en)).slice(0, 3), ...shuffle(G.cards.filter(c => c.en)).slice(0, 1)];
+}
+let mission = lsGet("game-mission", null);
+if (!mission || mission.date !== Game.today()) mission = { date: Game.today(), res: [], open: false };
+function answer(res) {
+  const c = todayCards()[mission.res.length];
+  mission.res.push(res); mission.open = false; lsSet("game-mission", mission);
+  // для тренажёра: та же отметка, что кнопки «Знала / Не знала»
+  const mem = lsGet("trainer", {}); mem[c.id] = res; lsSet("trainer", mem);
+  if (res === "self") Game.knew(c.id);
+  if (mission.res.length >= todayCards().length) Game.missionDone();
+  render();
+}
+function drawMission(s) {
+  const cards = todayCards(), box = $("mission-body");
+  if (!cards.length) { box.innerHTML = `<p class="mute">Вопросы появятся, когда в темах будут «🧠 Проверь себя».</p>`; return }
+  const steps = `<div class="g-steps">${cards.map((_, i) => `<i class="${mission.res[i] || (i === mission.res.length ? "now" : "")}"></i>`).join("")}</div>`;
+  if (s.doneToday || mission.res.length >= cards.length) {
+    const n = mission.res.filter(r => r === "self").length;
+    box.innerHTML = steps + `<p style="margin:0"><b>Миссия выполнена ✓</b> ${mission.res.length ? `Знала ${n} из ${mission.res.length}.` : ""} Завтра — новая. Огонёк горит!</p>
+      <a class="btn" href="./">Ещё потренироваться в «🎯 Вопросах»</a>`;
+    return;
+  }
+  const c = cards[mission.res.length];
+  box.innerHTML = steps + `<div class="g-small">Вопрос ${mission.res.length + 1} из ${cards.length} · ${c.en ? "🇬🇧 English · " : ""}${esc(c.t)}</div>
+    <p class="g-q"${c.en ? ' lang="en"' : ""}>${esc(c.q)}</p>
+    ${mission.open ? `<p class="g-a">${esc(c.a)}</p>
+      <div class="row"><button class="btn main" id="m-self">✓ Знала</button><button class="btn" id="m-miss">✗ Не знала</button></div>`
+      : `<p class="g-small" style="margin:0">Ответь про себя или вслух, потом открой эталон и честно отметь.</p>
+      <div class="row"><button class="btn main" id="m-open">Показать ответ</button></div>`}
+    <p class="g-small" style="margin:0">${esc(G.poolNote)}</p>`;
+  if (mission.open) { $("m-self").onclick = () => answer("self"); $("m-miss").onclick = () => answer("miss") }
+  else $("m-open").onclick = () => { mission.open = true; lsSet("game-mission", mission); render() };
+}
+
+// ---- награды ----
+function rewardInfo(r, xp) {
+  if (r.rank_xp) return { got: xp >= r.rank_xp, pct: Math.min(1, xp / r.rank_xp), left: `ещё ${fmt(Math.max(0, r.rank_xp - xp))} XP` };
+  const b = G.bosses.find(b => b.n === r.boss), st = b ? bossState(b) : "locked";
+  return { got: won.has(r.boss), pct: won.has(r.boss) ? 1 : st === "open" ? .5 : 0, left: st === "open" ? `Босс ${r.boss} открыт — можно идти!` : `победить Босса ${r.boss} (после тем ${b ? b.after : "?"})` };
+}
+const rewardText = r => r.text ? esc(r.text) : `<i class="mute">награду ещё не придумала — скажи Claude</i>`;
+
+// ---- рисуем ----
+let celebrated = false;
+function render() {
+  const s = Game.stats(), xp = G.official.xp + s.xp, ri = rankOf(xp), rank = G.ranks[ri], next = G.ranks[ri + 1];
+  $("rank-ico").textContent = rank.icon; $("rank-name").textContent = rank.name;
+  $("xp-total").textContent = fmt(xp) + " XP";
+  const pct = next ? (xp - rank.xp) / (next.xp - rank.xp) : 1;
+  $("xp-bar").style.width = Math.max(2, pct * 100) + "%";
+  $("xp-meter").setAttribute("aria-valuenow", Math.round(pct * 100));
+  $("xp-next").textContent = next ? `ещё ${fmt(next.xp - xp)} до ${next.icon} ${next.name}` : "высшее звание!";
+  $("xp-split").textContent = `от Claude: ${fmt(G.official.xp)} · с телефона: ${fmt(s.xp)}` + (s.bonus ? ` (из них огонёк +${s.bonus})` : "");
+
+  $("fire").classList.toggle("off", !s.streak);
+  $("streak").textContent = s.streak + " " + plural(s.streak, "день", "дня", "дней");
+  $("streak-s").textContent = s.doneToday ? "подряд · сегодня миссия есть ✓" : s.streak ? "подряд · сделай миссию сегодня, чтобы не погас" : "огонёк не горит — начни с миссии ниже";
+  $("streak-best").textContent = s.best ? `рекорд: ${s.best}` : "";
+
+  drawMission(s);
+
+  const rw = G.rewards.map(r => ({ r, ...rewardInfo(r, xp) }));
+  const nx = rw.find(x => !x.got);
+  $("reward-next").innerHTML = nx
+    ? `<div class="g-small">Ближайшая: ${esc(nx.r.when)}</div><div><b>${rewardText(nx.r)}</b></div>
+       <div class="g-meter"><i style="width:${Math.max(2, nx.pct * 100)}%"></i></div><div class="g-small">${esc(nx.left)}</div>`
+    : `<p style="margin:0"><b>Все награды получены!</b> 👑</p>`;
+  $("rewards").innerHTML = rw.map(x => `<li class="g-item ${x.got ? "won" : ""}"><span class="ico">${x.got ? "🎁" : "🎀"}</span>
+    <div><div class="t">${esc(x.r.when)}</div><div class="s">${rewardText(x.r)}${x.got ? " · получено ✓" : " · " + esc(x.left)}</div></div></li>`).join("");
+
+  $("bosses").innerHTML = G.bosses.map(b => {
+    const st = bossState(b);
+    const ico = st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒";
+    const sub = st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : "После тем " + b.after + (b.n > 1 ? " и Босса " + (b.n - 1) : "");
+    return `<li class="g-item ${st}"><span class="ico">${ico}</span><div><div class="t">${b.n}. ${esc(b.name)}</div><div class="s">${esc(b.goal)}</div><div class="s"><b>${esc(sub)}</b></div></div></li>`;
+  }).join("");
+
+  const got = earned(s);
+  $("badges-n").textContent = `${got.length} из ${G.badges.length}`;
+  $("badges").innerHTML = [...G.badges].sort((a, b) => got.includes(b.id) - got.includes(a.id)).map(b => `<div class="g-badge ${got.includes(b.id) ? "got" : ""}" title="${esc(b.how)}">
+    <span class="ico" aria-hidden="true">${b.icon}</span><span class="t">${esc(b.name)}</span><span class="s">${got.includes(b.id) ? "получен ✓" : esc(b.how)}</span></div>`).join("");
+
+  if (!G.trophies) {
+    $("trophies-n").textContent = ""; $("trophies").innerHTML = `<li class="g-small">Коллекция появится позже.</li>`;
+  } else {
+    const f = G.trophies.filter(t => t.name).length;
+    $("trophies-n").textContent = `${f} из ${G.trophies.length}`;
+    $("trophies").innerHTML = G.trophies.map(t => `<li class="g-item g-trophy ${t.name ? "found won" : ""}"><span class="ico">${t.name ? "🏆" : "❔"}</span>
+      <div><div class="t">${t.name ? esc(t.name) : "???"}</div><div class="riddle">${esc(t.riddle)}</div></div></li>`).join("");
+  }
+
+  $("journal-box").hidden = !G.official.journal.length;
+  $("journal").innerHTML = G.official.journal.map(j => `<li class="g-item"><span class="ico">⭐</span><div><div class="t">+${j.xp} XP · ${esc(j.what)}</div><div class="s">${esc(j.date)}</div></div></li>`).join("");
+
+  drawSync();
+  $("built").textContent = "Данные от Claude на " + G.built + ". Новые очки от Claude появятся после пересборки и заливки.";
+
+  // праздник: новое звание или значок
+  const seen = Game.seen(), fresh = got.filter(id => !seen.badges.includes(id));
+  if (ri > seen.rank || fresh.length) {
+    const parts = [];
+    if (ri > seen.rank) {
+      const rw = G.rewards.find(r => r.rank_xp === rank.xp);
+      parts.push(`<div class="big">Новое звание: ${rank.icon} ${esc(rank.name)}!</div>` + (rw ? `<div>Тебя ждёт награда: ${rw.text ? esc(rw.text) : "придумай её и скажи Claude"} 🎁</div>` : ""));
+    }
+    for (const id of fresh) { const b = G.badges.find(b => b.id === id); parts.push(`<div class="big">Новый значок: ${b.icon} ${esc(b.name)}</div>`) }
+    $("banner").innerHTML = `<div class="g-banner" role="status">${parts.join("")}<button class="btn" id="banner-ok">Ура!</button></div>`;
+    $("banner-ok").onclick = () => { $("banner").innerHTML = "" };
+    Game.markSeen(Math.max(ri, seen.rank), got);
+    Game.confetti();
+  }
+}
+
+// ---- синхронизация ----
+function drawSync() {
+  const box = $("sync-body"), sy = Game.sync;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return; // не мешать вводу
+  const last = sy.last ? new Date(sy.last).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const msg = sy.state === "busy" ? `<span class="g-small">Синхронизирую…</span>`
+    : sy.state === "err" ? `<span class="err">${esc(sy.text)}</span>`
+    : sy.state === "ok" ? `<span class="ok">Синхронизировано ✓</span>` : "";
+  if (!Game.connected()) {
+    box.innerHTML = `<p class="g-small" style="margin:0">Чтобы очки с телефона и с компьютера совпадали, подключи свой приватный GitHub Gist. Нужен токен только с правом на gist — как его создать, написано в ИГРА.md («Синхронизация телефона и компьютера»). Токен хранится только на этом устройстве. Никому его не показывай.</p>
+      <div class="row"><input type="password" id="gist-token" placeholder="github_pat_… или ghp_…" autocomplete="off" aria-label="Токен GitHub">
+      <button class="btn main" id="gist-connect">Подключить</button></div><div>${msg}</div>`;
+    $("gist-connect").onclick = () => Game.connect($("gist-token").value);
+    return;
+  }
+  box.innerHTML = `<div>${msg || `<span class="g-small">Подключено.</span>`}</div>
+    ${last ? `<div class="g-small">Последняя синхронизация: ${esc(last)}</div>` : ""}
+    <div class="row"><button class="btn" id="gist-now">Синхронизировать сейчас</button><button class="btn" id="gist-off">Отключить на этом устройстве</button></div>`;
+  $("gist-now").onclick = () => Game.syncNow();
+  $("gist-off").onclick = () => { if (confirm("Отключить синхронизацию на этом устройстве? Прогресс останется и здесь, и в gist.")) Game.disconnect() };
+}
+
+Game.on(render);
+render();
+</script>

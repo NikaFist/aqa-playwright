@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data команд email.send и bell.send (топик medbook.notifications, читает notifications)",
+  "oneOf": [
+    {
+      "title": "email.send — отправить письмо",
+      "type": "object",
+      "required": ["to", "subject", "html"],
+      "properties": { "to": { "type": "string" }, "subject": { "type": "string" }, "html": { "type": "string" }, "ref": { "type": ["string", "null"] } }
+    },
+    {
+      "title": "bell.send — показать уведомление в колокольчике",
+      "type": "object",
+      "required": ["userId", "text", "link"],
+      "properties": { "userId": { "type": "integer", "minimum": 1 }, "text": { "type": "string" }, "link": { "type": "string" } }
+    }
+  ]
+}

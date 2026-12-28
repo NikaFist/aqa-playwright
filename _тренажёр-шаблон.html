@@ -207,11 +207,13 @@ const sel = $("topic");
 function fillTopics() {
   const v = sel.value;
   const prio = CARDS.filter(c => PRIORITY.some(p => c.t.startsWith(p))).length;
-  sel.innerHTML = `<option value="">${t().all(CARDS.length)}</option>` +
+  const en = CARDS.filter(c => c.en).length;
+  sel.innerHTML = `<option value="">${t().all(CARDS.length - en)}</option>` + (en ? `<option value="en">🇬🇧 English (${en})</option>` : "") +
     TOPICS.map(x => `<option value="${x.t.replace(/"/g, "&quot;")}">${x.t} · ${x.b}</option>`).join("");
   sel.value = v;
 }
-const pool = () => CARDS.filter(c => !sel.value || (sel.value === "?" ? PRIORITY.some(p => c.t.startsWith(p)) : c.t === sel.value));
+// колода «🇬🇧 English» — отдельно: в обычные колоды её вопросы не попадают
+const pool = () => CARDS.filter(c => sel.value === "en" ? c.en : !c.en && (!sel.value || (sel.value === "?" ? PRIORITY.some(p => c.t.startsWith(p)) : c.t === sel.value)));
 
 // следующий вопрос: сначала новые и те, что не вспомнила; ответы «сама» — реже
 function pick() {
@@ -369,6 +371,8 @@ ${talk}
 }
 
 async function ask(userText) {
+  // английский вопрос: ответ целиком с переводом и самооценка, без проверки ИИ
+  if (cur.en) { turns.push({ who: "me", text: userText }); drawTalk(); finish(null, null); return }
   const s = await getSample();
   if (!s) {
     if (window.claude) { showTip(t().noClaude); return }
@@ -398,7 +402,7 @@ async function ask(userText) {
 // в режиме EN вопрос переводит Claude, по-русски показываем как есть
 async function openQuestion() {
   opening = cur.q;
-  if (qlang === "en") {
+  if (qlang === "en" && !cur.en) {
     const s = await getSample();
     if (s) {
       setBusy(true); $("q").textContent = "…";
@@ -432,7 +436,7 @@ function drawTalk() {
 function start(card) {
   ctl?.abort(); speechSynthesis?.cancel();
   cur = card || pick(); hints = 0; turns = [];
-  qlang = mode === "mix" ? (Math.random() < .5 ? "ru" : "en") : mode;
+  qlang = cur.en ? "en" : mode === "mix" ? (Math.random() < .5 ? "ru" : "en") : mode;
   $("qlang").textContent = qlang.toUpperCase(); $("qlang").hidden = mode !== "mix";
   const tp = TOPICS.find(x => x.t === cur.t);
   $("band").textContent = tp?.b || ""; $("topic-name").textContent = cur.t;
@@ -456,6 +460,7 @@ function grade(res) {
   $("verdict").textContent = res ? { self: t().self, hint: t().hint, miss: t().miss_ }[res] : t().selfCheck;
   if (!res) return;
   mem[cur.id] = res; save();
+  if (res === "self") window.Game?.knew(cur.id); // игра: +5 XP, не чаще раза в день на вопрос
   session.push({ q: opening, res }); drawLog();
   $("grade").hidden = true;
 }
@@ -487,7 +492,7 @@ $("send").onclick = () => {
 $("text").onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("send").click() };
 $("dunno").onclick = () => ask(T[qlang].dunnoMsg);
 $("repeat").onclick = () => speak(turns.filter(x => x.who === "ai").pop()?.text || opening);
-$("giveup").onclick = () => { ctl?.abort(); finish("miss", null) };
+$("giveup").onclick = () => { ctl?.abort(); finish(cur.en ? null : "miss", null) };
 $("skip").onclick = () => start();
 $("next").onclick = () => start();
 sel.onchange = () => { try { localStorage.setItem("trainer-topic", sel.value) } catch (e) {} start() };

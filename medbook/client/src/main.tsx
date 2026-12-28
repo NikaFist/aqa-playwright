@@ -15,6 +15,7 @@ import { Appointments } from "./pages/Appointments";
 import { Profile } from "./pages/Profile";
 import { Admin } from "./pages/Admin";
 import { Assistant } from "./pages/Assistant";
+import { Agent } from "./pages/Agent";
 import { Playground } from "./pages/Playground";
 import { Rules, Forbidden, NotFound } from "./pages/Misc";
 import { Studies } from "./pages/Studies";
@@ -50,6 +51,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="profile" element={<Protected><Profile /></Protected>} />
               <Route path="admin" element={<Protected roles={["admin"]}><Admin /></Protected>} />
               <Route path="assistant" element={<Protected><Assistant /></Protected>} />
+              <Route path="assistant/agent" element={<Protected><Agent /></Protected>} />
               <Route path="playground" element={<Playground />} />
               {/* Кардио-отделение */}
               <Route path="studies" element={<Protected><EcgOnly><Studies /></EcgOnly></Protected>} />

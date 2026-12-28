@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data событий appointment.created / appointment.cancelled (топик medbook.appointments, отправляет clinic)",
+  "type": "object",
+  "required": ["appointmentId", "userId"],
+  "properties": {
+    "appointmentId": { "type": "integer", "minimum": 1 },
+    "userId": { "type": "integer", "minimum": 1 },
+    "doctorId": { "type": "integer", "minimum": 1 },
+    "doctorName": { "type": "string" },
+    "specialty": { "type": "string" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "time": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+    "price": { "type": "integer", "minimum": 0 },
+    "sms": { "type": "boolean", "description": "Отправить SMS-подтверждение" },
+    "cancelledBy": { "type": "integer", "minimum": 1 }
+  }
+}

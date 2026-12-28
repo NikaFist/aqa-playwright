@@ -4,11 +4,11 @@
 
 stages:
   - test
+  - report
 
 variables:
-  # Кэш npm и браузеров внутри папки проекта — так GitLab может их кэшировать
+  # Кэш npm внутри папки проекта — так GitLab может его кэшировать
   npm_config_cache: "$CI_PROJECT_DIR/.npm"
-  PLAYWRIGHT_BROWSERS_PATH: "$CI_PROJECT_DIR/.cache/ms-playwright"
   PLAYWRIGHT_JUNIT_OUTPUT_FILE: "test-results/junit.xml"
   PLAYWRIGHT_HTML_OPEN: "never"
   BUGS: "0" # при ручном запуске (Run pipeline) можно поменять на "1"
@@ -18,7 +18,10 @@ variables:
 # Общий шаблон. Точка в начале имени — это не job, а заготовка
 .e2e-base:
   stage: test
-  image: node:24-bookworm
+  # Официальный образ Playwright: внутри уже Node.js 24, браузеры
+  # и системные библиотеки. Версия образа ДОЛЖНА совпадать
+  # с версией @playwright/test в moi-testy/package-lock.json
+  image: mcr.microsoft.com/playwright:v1.61.1-noble
   timeout: 30 minutes
   cache:
     key:
@@ -26,12 +29,10 @@ variables:
         - moi-testy/package-lock.json
     paths:
       - .npm/
-      - .cache/ms-playwright/
   before_script:
     - cd medbook && npm ci && cd ..
     - cd moi-testy && npm ci
-    # Браузер берётся из кэша, системные библиотеки ставятся каждый раз
-    - npx playwright install --with-deps chromium
+    # Браузеры ставить не нужно — они уже в образе
   artifacts:
     when: always # и при падении — тогда отчёт нужнее всего
     expire_in: 14 days
@@ -41,33 +42,55 @@ variables:
     reports:
       junit: moi-testy/test-results/junit.xml # вкладка Tests в пайплайне и MR
 
-# Основной прогон: MR, main, расписание, ручной запуск
+# Основной прогон: MR, пуш в main, ручной запуск (Run pipeline)
 e2e:
   extends: .e2e-base
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never # ночью вместо него идут шарды (ниже)
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
   script:
     - npx playwright test --reporter=list,html,junit
 
-# Пример шардирования: те же тесты на 2 машинах параллельно.
-# Запускается только вручную (кнопка ▶ у job в пайплайне).
+# Шардирование: ночной полный прогон на 2 машинах параллельно.
+# Расписание — Build → Pipeline schedules.
 e2e-shards:
   extends: .e2e-base
   parallel: 2
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: manual
-      allow_failure: true
+    - if: $CI_PIPELINE_SOURCE == "schedule"
   script:
-    # CI_NODE_INDEX = 1 или 2, CI_NODE_TOTAL = 2
-    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --reporter=list,junit
+    # CI_NODE_INDEX = 1 или 2, CI_NODE_TOTAL = 2.
+    # blob — «сырой» отчёт, который потом склеивается в один HTML
+    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --reporter=list,blob,junit
   artifacts:
     when: always
-    expire_in: 7 days
+    expire_in: 1 day # промежуточные файлы, нужны только job merge-reports
     paths:
+      - moi-testy/blob-report/
       - moi-testy/test-results/
     reports:
       junit: moi-testy/test-results/junit.xml
+
+# Склеить отчёты шардов в один HTML
+merge-reports:
+  stage: report
+  image: mcr.microsoft.com/playwright:v1.61.1-noble
+  needs:
+    - job: e2e-shards
+      artifacts: true # скачать blob-report обоих шардов
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: always # и когда шарды упали — тогда отчёт нужнее всего
+  before_script:
+    - cd moi-testy && npm ci
+  script:
+    # Имена blob-файлов у шардов разные (в имени номер шарда), не перезапишутся
+    - npx playwright merge-reports --reporter html ./blob-report
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - moi-testy/playwright-report/

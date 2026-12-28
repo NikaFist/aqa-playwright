@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "data событий payment.created / payment.succeeded / payment.failed (топик medbook.payments, отправляет payments)",
+  "type": "object",
+  "required": ["appointmentId", "userId", "sessionId", "amount", "currency"],
+  "properties": {
+    "appointmentId": { "type": "integer", "minimum": 1 },
+    "userId": { "type": "integer", "minimum": 1 },
+    "sessionId": { "type": "string", "pattern": "^ps_" },
+    "amount": { "type": "integer", "minimum": 1 },
+    "currency": { "const": "BYN" },
+    "reason": { "type": ["string", "null"], "description": "Почему не прошла (только payment.failed)" },
+    "doctorName": { "type": "string" },
+    "date": { "type": "string" },
+    "time": { "type": "string" }
+  }
+}

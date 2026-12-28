@@ -11,6 +11,9 @@ mobile-testy/logs/
 
 # база MedBook создаётся при запуске
 medbook/data/
+# MedBook на микросервисах: базы сервисов и логи создаются при запуске
+medbook-ms/data/
+medbook-ms/logs/
 
 # сборка для iPhone
 _iphone/
@@ -22,3 +25,4 @@ moi-testy/_spoiler-proverka/
 # личное: правила для Claude и прогресс
 CLAUDE.md
 progress.md
+igra.json
