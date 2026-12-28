@@ -299,6 +299,22 @@ def art():
     for f in os.listdir(ART):
         name, ext = os.path.splitext(f)
         if name in ART_FILES:
+            if name.startswith("walk-"):  # фигурка для сцен: убрать зелёный фон → прозрачность
+                img = Image.open(os.path.join(ART, f)).convert("RGBA")
+                px = img.load()
+                for y in range(img.height):
+                    for x in range(img.width):
+                        r, g, b_, a = px[x, y]
+                        if g > 120 and g > r * 1.35 and g > b_ * 1.35:
+                            px[x, y] = (r, g, b_, 0)
+                        elif g > r and g > b_:  # зелёная кайма по краю — приглушить
+                            px[x, y] = (r, min(g, max(r, b_)), b_, a)
+                bbox = img.getbbox()
+                if bbox:
+                    img = img.crop(bbox)
+                img.thumbnail((420, 420), Image.LANCZOS)
+                img.save(os.path.join(OUT, ART_FILES[name]), "WEBP", quality=85)
+                continue
             img = Image.open(os.path.join(ART, f)).convert("RGB")
             img.thumbnail((1400, 1400) if name == "castle" else (560, 560), Image.LANCZOS)
             img.save(os.path.join(OUT, ART_FILES[name]), "WEBP", quality=82)

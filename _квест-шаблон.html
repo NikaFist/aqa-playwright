@@ -663,6 +663,54 @@ html.world .hit mark { background: #ffd56b44; color: #fff }
   .mentor .m-say { animation: rise .6s ease-out .4s both }
   .bportrait > .art { animation: breathe2 4.5s ease-in-out infinite } @keyframes breathe2 { 50% { transform: scale(1.04) } }
 }
+
+/* ---- живая сцена главы ---- */
+.scene { position: relative; aspect-ratio: var(--r); height: min(calc(100svh - 230px), calc((100vw) / var(--r))); width: auto; max-width: calc(100% + 32px); margin: 0 auto; border-radius: 14px; background-size: cover; background-position: center; overflow: hidden; user-select: none; -webkit-user-select: none }
+.scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0918cc 0%, transparent 22%, transparent 80%, #0b091866 100%), radial-gradient(130% 80% at 50% 60%, transparent 55%, #0b0918aa) }
+@media (min-width: 700px) { .scene { height: min(calc(100vh - 240px), 1000px); border-radius: 18px; box-shadow: 0 20px 50px #000a } }
+.sc-bar { max-width: 560px; margin-inline: auto; width: 100% }
+@media (min-width: 700px) { .sc-head h1 { font-size: 26px } }
+@media (prefers-reduced-motion: no-preference) { .scene { animation: kenburns 30s ease-in-out infinite alternate } @keyframes kenburns { to { background-size: 108%; background-position: 48% 46% } } }
+.sc-head { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; gap: 10px; align-items: flex-start; padding: 16px 18px }
+.sc-head > div { flex: 1; min-width: 0 }
+.sc-head h1 { margin: 4px 0 0; font: 700 20px/1.12 var(--script); color: #fff3d0; text-shadow: 0 2px 4px #000, 0 0 18px #0b0918 }
+.sc-head .ring { width: 64px; height: 64px }
+.hs { position: absolute; z-index: 4; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink); font: inherit }
+.hs.lft { flex-direction: row-reverse }
+.hs:not(.named) .hs-lbl { display: none } .hs:not(.named):hover .hs-lbl, .hs:not(.named):focus-visible .hs-lbl { display: flex }
+.hs:not(.named) .hs-dot { width: 40px; height: 40px } .hs:not(.named) .hs-dot .ic { width: 20px; height: 20px }
+.hs-dot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 3px solid transparent; background: radial-gradient(circle at 50% 35%, #4a3a8a, #1a1440 70%) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box; box-shadow: 0 0 0 2px #0b0918, 0 6px 12px #000a }
+.hs-dot .ic { width: 24px; height: 24px }
+.hs-lbl { display: flex; flex-direction: column; text-align: left; padding: 5px 10px; border-radius: 10px; background: #0b0918cc; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; border: 1px solid #ffffff1a }
+.hs.lft .hs-lbl { text-align: right }
+.hs-lbl b { font: 700 14px var(--script); color: #ffe9a8; letter-spacing: .02em } .hs-lbl small { font-size: 11.5px; color: var(--mute) }
+.hs.cur .hs-dot { box-shadow: 0 0 0 2px #0b0918, 0 0 0 7px #ffd56b44, 0 0 26px #ffd56bcc }
+.hs.cur .hs-lbl { border-color: #ffd56b88 }
+.hs.done .hs-dot { width: 38px; height: 38px; background: radial-gradient(circle, #ffeeb0, #d49a32) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box }
+.hs.done .hs-lbl { opacity: .75 }
+.hs.locked .hs-dot { filter: saturate(.3) brightness(.7) } .hs.locked .hs-lbl { opacity: .6 }
+@media (prefers-reduced-motion: no-preference) { .hs.cur .hs-dot { animation: hspulse 1.8s ease-in-out infinite } @keyframes hspulse { 50% { box-shadow: 0 0 0 2px #0b0918, 0 0 0 12px #ffd56b22, 0 0 40px #ffd56b } } }
+.walker { position: absolute; z-index: 5; width: 0; height: 0; pointer-events: none }
+.w-pic { position: absolute; left: -30px; top: -78px; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 36px;
+  border: 3px solid #ffd56b; background: radial-gradient(#4a3a8a, #221a48); box-shadow: 0 0 18px #ffd56b99, 0 6px 10px #000a; transition: transform .2s }
+.w-pic::after { content: ""; position: absolute; inset: 0; border-radius: 50% }
+.walker::before { content: ""; position: absolute; left: -7px; top: -20px; border: 7px solid transparent; border-top: 9px solid #ffd56b; filter: drop-shadow(0 2px 2px #0008) }
+.w-shadow { position: absolute; left: -18px; top: -6px; width: 36px; height: 10px; border-radius: 50%; background: radial-gradient(#000a, transparent 70%) }
+.walker.flip .w-pic .art { transform: scale(1.5) scaleX(-1) }
+@media (prefers-reduced-motion: no-preference) {
+  .walker .w-pic { animation: wbob 2.6s ease-in-out infinite } @keyframes wbob { 50% { transform: translateY(-4px) } }
+  .walker.walking .w-pic { animation: wstep .34s ease-in-out infinite } @keyframes wstep { 0%, 100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-7px) rotate(4deg) } }
+}
+.walker.full::before { display: none }
+.walker .sprite { position: absolute; left: 0; bottom: 2px; height: 112px; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 0 10px #ffd56b66) drop-shadow(0 4px 4px #000a) }
+.walker.full.flip .sprite { transform: translateX(-50%) scaleX(-1) }
+.walker.full .w-shadow { left: -22px; width: 44px }
+@media (prefers-reduced-motion: no-preference) { .walker.full .sprite { animation: none } .walker.full.walking .sprite { animation: sstep .38s ease-in-out infinite } @keyframes sstep { 50% { translate: 0 -3px } } }
+.trail { position: absolute; z-index: 4; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 8px 2px #ffd56b; pointer-events: none; animation: trail .9s ease-out forwards }
+@keyframes trail { to { opacity: 0; transform: translateY(-14px) scale(.3) } }
+.sc-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 6; margin-top: -4px }
+.sc-toc { margin-top: 4px }
 /* экран босса */
 .bportrait { width: 168px; height: 168px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 92px; margin: 4px auto 0;
   background: radial-gradient(#173f39, #0a1a18); border: 4px solid var(--boss); box-shadow: 0 0 40px #4ed1a177 }
@@ -1116,6 +1164,96 @@ function drawMap() {
 }
 
 // =============================== вид: глава ===============================
+
+// =============================== живая сцена главы: героиня ходит по локации ===============================
+// Точки сцены — части главы (поручение, теория, вопросы, практика, English, ворота-финиш). Координаты — % картины локации.
+const SCENES = {
+  1: { art: "region-1", ratio: 756 / 1344, start: [52, 95], spots: [[45, 89], [31, 79], [42, 70.5], [62, 64], [49, 58.5], [42, 49]] },
+};
+const SG = { story: "story", th: "th", bonus: "th", q: "q", prep: "task", task: "task", en: "en", end: "end" };
+const SG_INFO = { story: ["scroll", "Поручение"], th: ["book", "Книга теории"], q: ["orb", "Испытание совы"], task: ["wand", "Практика"], en: ["globe", "Английский свиток"], end: ["flag", "Ворота: финиш главы"] };
+function sceneOf(ch) {
+  const b = G.bosses.find(x => x.topics.includes(ch.n)), sc = b && SCENES[b.n];
+  return W && sc && G.art && G.art[sc.art] ? sc : null;
+}
+function sceneGroups(ch, sc) {
+  const gs = [];
+  ch.steps.forEach((st, i) => { const g = SG[st.k]; if (!gs.length || gs[gs.length - 1].g !== g) gs.push({ g, idx: [] }); gs[gs.length - 1].idx.push(i) });
+  const n = gs.length, spots = sc.spots;
+  gs.forEach((x, k) => { x.pos = k === n - 1 ? spots[spots.length - 1] : spots[Math.min(k, spots.length - 2)] }); // последняя часть — всегда у ворот
+  return gs;
+}
+const groupOfStep = (ch, i) => SG[ch.steps[i].k];
+function viewScene(ch, sc) {
+  const open = chOpen(ch), dc = doneCount(ch), fi = firstOpenStep(ch), done = chDone(ch), order = chIdx(ch) + 1;
+  const gs = sceneGroups(ch, sc), pct = dc / ch.steps.length, C = 2 * Math.PI * 34;
+  const gDone = x => x.idx.every(i => isPassed(ch, ch.steps[i]));
+  const cur = done ? -1 : gs.findIndex(x => x.idx.includes(fi));
+  const state = (x, k) => gDone(x) ? "done" : k === cur ? "cur" : stepOpen(ch, x.idx[0]) ? "open" : "locked";
+  const at = lsGet("scene-at", {}), heroAt = at[ch.n] ?? -1;
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#">← Карта</a><span>глава ${order} из ${CH.length}</span></div>
+    ${open ? "" : `<div class="lockbox"><b>🔒 Глава ещё закрыта</b><span class="mute">${esc(whyLocked(ch))}</span><button class="btn" id="force">Открыть всё равно</button></div>`}
+    <section class="scene" id="scene" style="--r:${sc.ratio};background-image:url('${G.art[sc.art]}')">
+      <div class="sc-head"><div><span class="chh-num">Глава ${ROMAN(order)}</span><h1>${esc(ch.title)}</h1></div>
+        <svg class="ring" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="rb"/><circle cx="40" cy="40" r="34" class="rf" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="40" y="45" text-anchor="middle">${Math.round(pct * 100)}%</text></svg></div>
+      ${gs.map((x, k) => { const st = state(x, k), [icon, name] = SG_INFO[x.g], dn = x.idx.filter(i => isDone(ch, ch.steps[i])).length;
+        return `<button class="hs ${st} ${x.pos[0] > 55 ? "lft" : ""}${st === "cur" || x.g === "end" ? " named" : ""}" data-k="${k}" style="left:${x.pos[0]}%;top:${x.pos[1]}%"><span class="hs-dot">${ic(st === "done" ? "check" : st === "locked" ? "lock" : icon)}</span>
+          <span class="hs-lbl"><b>${name}</b><small>${st === "done" ? "пройдено" : x.g === "end" ? "финиш" : `${dn} из ${x.idx.length}`}</small></span></button>` }).join("")}
+      <div class="walker${G.art["walk-stand"] ? " full" : ""}" id="walker">${G.art["walk-stand"] ? `<img class="sprite" src="${G.art["walk-stand"]}" alt="">` : `<span class="w-pic">${heroPic()}</span>`}<span class="w-shadow"></span></div>
+    </section>
+    <div class="sc-bar"><button class="btn main big" id="sc-go"></button></div>
+    <details class="more sc-toc"><summary>Все шаги главы (${ch.steps.length})</summary><div class="groups" id="toc"></div></details>`;
+  // оглавление — как раньше, свёрнуто
+  let tg = "", last = "";
+  ch.steps.forEach((st, i) => { const g = GROUP[st.k]; if (g !== last) { tg += (last ? "</ol></div>" : "") + `<div class="group"><h3>${g}</h3><ol class="slist">`; last = g }
+    const dn = isDone(ch, st), cu = !done && i === fi && open, cls = dn ? "done" : cu ? "cur" : stepOpen(ch, i) ? "" : "locked";
+    tg += `<li><a class="srow ${cls}" href="#t${ch.n}/s${i + 1}"><span class="si">${dn ? "✅" : cu ? "▶" : stepOpen(ch, i) ? "○" : "🔒"}</span><span class="sn">${i + 1}</span><span class="st">${esc(st.k === "q" ? st.title + ": " + st.q : st.title)}</span></a></li>` });
+  $("toc").innerHTML = tg + "</ol></div>";
+  const box = $("scene"), wk = $("walker");
+  const px = p => [p[0] / 100 * box.clientWidth, p[1] / 100 * box.clientHeight];
+  const posOf = k => k < 0 ? sc.start : gs[k].pos;
+  let here = heroAt;
+  const place = p => { const [x, y] = px(p); wk.style.left = x + "px"; wk.style.top = y + "px" };
+  place(posOf(here));
+  const target = k => { const x = gs[k]; const i = x.idx.find(i => !isPassed(ch, ch.steps[i])); return `t${ch.n}/s${(i ?? x.idx[0]) + 1}` };
+  // ходьба по точкам пути (через промежуточные), камера едет за героиней, за ней — искры
+  function walk(to, then) {
+    if (to === here) { then && then(); return }
+    const pts = [], dir = to > here ? 1 : -1;
+    for (let k = here; k !== to; k += dir) pts.push(posOf(k + dir));
+    const path = [px(posOf(here)), ...pts.map(px)];
+    const seg = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), total = seg.reduce((a, b) => a + b, 0);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dur = reduce ? 0 : Math.max(700, total / .16);
+    wk.classList.add("walking"); Sfx.play("sparkle");
+    const spr = wk.querySelector(".sprite"), frames = ["walk-1", "walk-2"].filter(k => G.art[k]);
+    let fr = 0; const ft = spr && frames.length ? setInterval(() => { spr.src = G.art[frames[fr++ % frames.length]] }, 190) : null; // шаги: позы по очереди
+    const t0 = performance.now(); let lastSpark = 0;
+    const frame = now => {
+      let d = Math.min(1, (now - t0) / (dur || 1)) * total, i = 0;
+      while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++ }
+      const a = path[i], b = path[i + 1], f = seg[i] ? Math.min(1, d / seg[i]) : 1, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
+      wk.style.left = x + "px"; wk.style.top = y + "px"; wk.classList.toggle("flip", b[0] < a[0]);
+      if (now - lastSpark > 70) { lastSpark = now; const sp = document.createElement("i"); sp.className = "trail"; sp.style.left = x + "px"; sp.style.top = y + "px"; box.appendChild(sp); setTimeout(() => sp.remove(), 900) }
+      const r = box.getBoundingClientRect(), sy = r.top + y; if (sy < 120 || sy > innerHeight - 40) scrollTo({ top: scrollY + sy - innerHeight * .55 }); // камера — только когда героиня уходит за край
+      if (now - t0 < dur) requestAnimationFrame(frame);
+      else { wk.classList.remove("walking"); if (ft) { clearInterval(ft); spr.src = G.art["walk-stand"] } here = to; at[ch.n] = to; lsSet("scene-at", at); then && then() }
+    };
+    requestAnimationFrame(frame);
+  }
+  const goTo = k => { const st = state(gs[k], k);
+    if (st === "locked" && !confirm("Эта часть главы откроется после предыдущей. Пойти всё равно?")) return;
+    walk(k, () => setTimeout(() => { navDir = "next"; go(target(k)) }, 250)) };
+  for (const b of box.querySelectorAll(".hs")) b.onclick = () => goTo(+b.dataset.k);
+  const next = cur >= 0 ? cur : gs.length - 1;
+  $("sc-go").innerHTML = done ? "↺ Пройти главу ещё раз" : `▶ Идти: ${SG_INFO[gs[next].g][1]}`;
+  $("sc-go").onclick = () => open ? goTo(done ? 0 : next) : $("force").click();
+  if (!open) $("force").onclick = () => { if (confirm("Открыть главу раньше времени? Можно подсмотреть, прогресс не сломается.")) { Game.force(ch.n); viewChapter(ch) } };
+  // вернулась из пройденной части — героиня сама идёт к следующей точке
+  if (open && cur > here && here >= 0 && gDone(gs[here])) setTimeout(() => walk(cur), 600);
+  else if (open && here < 0 && cur >= 0) setTimeout(() => walk(cur), 700);
+  setTimeout(() => { const r = wk.getBoundingClientRect(); if (r.top > innerHeight - 40) scrollTo({ top: scrollY + r.top - innerHeight * .55, behavior: "smooth" }) }, 100);
+}
 // шапка главы в мире: локация, римский номер, кольцо прогресса, босс блока
 const ROMAN = n => [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]].reduce((a, [r, v]) => { while (n >= v) { a += r; n -= v } return a }, "");
 function chHero(ch, order, dc) {
@@ -1130,6 +1268,7 @@ function chHero(ch, order, dc) {
 function viewChapter(ch) {
   sets(); bar(null);
   document.title = `${ch.n}. ${ch.title}`;
+  const sc = sceneOf(ch); if (sc) return viewScene(ch, sc);
   const open = chOpen(ch), dc = doneCount(ch), fi = firstOpenStep(ch), done = chDone(ch);
   const order = chIdx(ch) + 1;
   let groups = "", last = "";
@@ -1204,6 +1343,7 @@ function advance(mark) {
   const { ch, i, s } = stepCtx;
   navDir = "next"; Sfx.play("step");
   if (mark && !D.has(s.id) && !offDone.has(ch.n)) Game.markDone(s.id);
+  if (i + 1 < ch.steps.length && sceneOf(ch) && groupOfStep(ch, i) !== groupOfStep(ch, i + 1)) { navDir = ""; go(`t${ch.n}`); return } // часть главы пройдена — назад в сцену
   if (i + 1 < ch.steps.length) go(`t${ch.n}/s${i + 2}`);
   else go(nextAfter(ch));
 }
