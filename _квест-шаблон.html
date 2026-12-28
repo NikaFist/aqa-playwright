@@ -797,43 +797,38 @@ const Sfx = (() => {
   };
   // ---- музыка Академии: генеративная — медленные аккорды + музыкальная шкатулка; по умолчанию выключена ----
   const mOn = () => lsGet("quest-music", false);
-  let mBus = null, mTimer = null, mNext = 0, mStep = 0;
-  const CH4 = [[50, 57, 62, 65, 69], [46, 53, 58, 62, 65], [43, 50, 55, 58, 62], [45, 52, 57, 61, 64]]; // Dm · B♭ · Gm · A (MIDI)
-  const SCALE = [62, 64, 65, 67, 69, 72, 74, 76, 77, 79, 81]; // ре минор, шкатулка
+  let mBus = null, mTimer = null, mNext = 0;
+  // свой вальс в ре миноре: 8 тактов мелодии + 2 такта «вздоха»; бас на 1-ю долю, тихий аккорд на 2-ю и 3-ю
+  const D_ = [50, [57, 62, 65]], Bb = [46, [53, 58, 62]], Gm = [43, [55, 58, 62]], A_ = [45, [57, 61, 64]], F_ = [41, [57, 60, 65]];
+  const SONG = [
+    [D_, [[69, 1.5], [67, .5], [65, 1]]], [Bb, [[65, 1], [62, 1], [65, 1]]], [Gm, [[67, 1.5], [69, .5], [70, 1]]], [A_, [[69, 2], [64, 1]]],
+    [D_, [[74, 1.5], [72, .5], [69, 1]]], [F_, [[69, 1], [67, 1], [65, 1]]], [Gm, [[67, 1], [65, 1], [64, 1]]], [D_, [[62, 3]]],
+    [Bb, []], [A_, []],
+  ];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  function pad(notes, t, dur) {
-    for (const m of notes) for (const det of [-6, 6]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.value = hz(m - 12); o.detune.value = det;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + 2.5); g.gain.setValueAtTime(.018, t + dur - 2); g.gain.linearRampToValueAtTime(0, t + dur + 1.5);
-      o.connect(g); g.connect(mBus); o.start(t); o.stop(t + dur + 1.6);
-    }
+  function soft(f, t, dur, vol, type = "sine", att = .02) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(mBus); o.start(t); o.stop(t + dur + .05);
   }
-  function bell(m, t) {
-    for (const [mul, v] of [[1, .05], [2, .018], [3.01, .008]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = hz(m) * mul;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2 / mul);
-      o.connect(g); g.connect(mBus); o.start(t); o.stop(t + 2.4);
-    }
-  }
+  const bell = (m, t, len) => { soft(hz(m), t, Math.max(1.4, len + .8), .05, "sine", .008); soft(hz(m) * 2, t, 1, .01, "sine", .008) }; // чистый колокольчик
+  let mBar = 0;
   function tick() {
-    const beat = 60 / 66 / 2; // восьмые, 66 ударов в минуту
-    while (mNext < ctx.currentTime + .5) {
-      const bar = Math.floor(mStep / 16) % CH4.length, pos = mStep % 16;
-      if (pos === 0) pad(CH4[bar].slice(0, 3), mNext, beat * 16);
-      const chordTones = CH4[bar].map(m => m + 12);
-      if (Math.random() < (pos % 4 === 0 ? .7 : .28)) {
-        const pool = Math.random() < .5 ? chordTones.filter(m => m >= 62) : SCALE;
-        bell(pool[Math.floor(Math.random() * pool.length)], mNext + (Math.random() - .5) * .02);
-      }
-      mNext += beat; mStep++;
+    const beat = 60 / 76; // вальс, 76 долей в минуту
+    while (mNext < ctx.currentTime + .6) {
+      const [[root, chord], mel] = SONG[mBar % SONG.length];
+      soft(hz(root), mNext, beat * 2.6, .045, "sine", .03);                         // бас
+      for (const b of [1, 2]) for (const m of chord) soft(hz(m), mNext + b * beat, beat * .95, .011, "triangle", .03); // аккорд
+      let at = 0; for (const [m, len] of mel) { bell(m + 12, mNext + at * beat, len * beat); at += len } // мелодия октавой выше
+      mNext += beat * 3; mBar++;
     }
   }
   function music(state) {
     if (!state) { clearInterval(mTimer); mTimer = null; if (mBus) { const b = mBus; b.gain.setTargetAtTime(0, ctx.currentTime, .6); setTimeout(() => b.disconnect(), 3000); mBus = null } return }
     if (mTimer || !ac()) return;
     mBus = ctx.createGain(); mBus.gain.value = 0; mBus.gain.setTargetAtTime(.9, ctx.currentTime, 1.5);
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600; mBus.connect(lp); lp.connect(master);
-    mNext = ctx.currentTime + .2; mStep = 0; tick(); mTimer = setInterval(tick, 200);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200; mBus.connect(lp); lp.connect(master);
+    mNext = ctx.currentTime + .3; mBar = 0; tick(); mTimer = setInterval(tick, 200);
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) music(false); else if (mOn()) music(true) });
   return { play(name) { if (!on() || !ac() || !S[name]) return; S[name](ctx.currentTime + .02) }, on, mOn, music }; // play("_unlock") — только включить звук
