@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
-"""Собирает теорию и тренажёр вопросов курса для iPhone в папку _iphone/.
+"""Собирает курс для iPhone (и браузера на компьютере) в папку _iphone/ — один квест.
 Запуск: python3 _собрать-iphone.py
 Потом папку _iphone перетащить на app.netlify.com/drop (первый раз)
 или во вкладку Deploys своего сайта (следующие разы — ссылка не меняется).
+
+Что получается:
+  index.html  — карта квеста: главы (= темы) в порядке прохождения, внутри шаги
+                (задача → теория по разделам → «Проверь себя» → практика → English → итог), боссы между блоками.
+                Шапка: звание, XP, огонёк; рюкзак (значки, трофеи, награды, синхронизация, побочный квест);
+                справочник (поиск, повторение).
+  quest.json  — тексты глав и боссов (страница загружает его сама).
+  trainer.html — режим собеседования: интервьюер с голосом и наводящими вопросами (Gemini).
+  theory.html / practice.html / game.html — старые адреса, перенаправляют на карту.
 Шифрования нет: в курсе ничего личного."""
-import json, os, re, shutil
+import datetime, hashlib, json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TEMY = os.environ.get("AQA_TEMY") or os.path.join(ROOT, "temy")  # AQA_TEMY / AQA_OUT — только для проверки сборки на копии
@@ -12,7 +21,9 @@ OUT = os.environ.get("AQA_OUT") or os.path.join(ROOT, "_iphone")
 ACCENT = "#0f766e"
 # слой курса по номеру темы (для подписи в тренажёре)
 LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "слой 4"), (22, "слой 5"), (23, "слой 4"), (24, "слой 4"), (25, "слой 4"), (26, "слой 4"), (27, "слой 5"), (29, "слой 4")]
-
+# порядок прохождения — план по неделям в README.md (не по номерам)
+ORDER = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "29", "15", "16", "17",
+         "23", "18", "28", "19", "22", "24", "26", "25", "20", "27", "21"]
 
 
 def plain(text):
@@ -29,72 +40,109 @@ def layer(folder):
     return next(name for last, name in LAYERS if n <= last)
 
 
-def section(md, title):
-    """Текст раздела «## title…» до следующего заголовка «## » (заголовки внутри ``` не считаются)."""
-    lines, out, inside, fence = md.split("\n"), None, False, False
-    for line in lines:
+def sections(md):
+    """[(заголовок или None для текста до первого «## », текст)] — заголовки внутри ``` не считаются."""
+    out, fence = [[None, []]], False
+    for line in md.split("\n"):
         if line.lstrip().startswith("```"):
             fence = not fence
         if not fence and line.startswith("## "):
-            if inside:
-                break
-            inside = line[3:].strip().startswith(title)
-            if inside:
-                out = []
+            out.append([line[3:].strip(), []])
             continue
-        if inside:
-            out.append(line)
-    return None if out is None else "\n".join(out)
+        out[-1][1].append(line)
+    return [(t, "\n".join(b).strip()) for t, b in out]
 
 
-cards, topics, theory = [], [], []
+def section(md, title):
+    """Текст раздела «## title…» (None — нет такого раздела)."""
+    return next((body for t, body in sections(md) if t and t.startswith(title)), None)
+
+
+QA = re.compile(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", re.S)
+
+
+def qa(sec):
+    """Пары (вопрос, ответ markdown) из <details> раздела."""
+    return [(re.sub(r"<b>\s*\d+\.\s*</b>\s*", "", q).strip(), a.strip()) for q, a in QA.findall(sec)]
+
+
+def sid(n, kind, title):
+    """Постоянный id шага: не зависит от порядка разделов, только от главы, вида и заголовка."""
+    return f"{n}.{kind}.{hashlib.md5(title.encode('utf-8')).hexdigest()[:6]}"
+
+
+# ---- темы → карточки тренажёра, задания практики, главы квеста ----
+cards, topics, tasks, chapters = [], [], [], {}
 for folder in sorted(os.listdir(TEMY)):
     path = os.path.join(TEMY, folder)
     if not os.path.isdir(path) or not folder[:2].isdigit():
         continue
-    files = []
-    for name in ("Теория.md", "Практика.md"):
-        p = os.path.join(path, name)
-        if os.path.exists(p):
-            files.append({"name": name[:-3], "md": open(p, encoding="utf-8").read()})
-    if not files:
+    read = lambda name: open(os.path.join(path, name), encoding="utf-8").read() if os.path.exists(os.path.join(path, name)) else ""
+    theory_md, prac_md = read("Теория.md"), read("Практика.md")
+    if not theory_md:
         continue
-    theory.append({"t": folder, "files": files})
-    md = files[0]["md"]
+    n = folder[:2]
     # «🧠 Проверь себя» — обычная колода; «🇬🇧 English: на собеседовании» — отдельная колода (en: true).
-    # Каждый раздел берётся только до следующего «## », поэтому разделы не смешиваются, в каком бы порядке ни шли
+    # id карточек — как в старом тренажёре («папка#i», «папка#enI»): так сохраняются отметки «знала».
+    deck = {}
     for title, en in (("🧠 Проверь себя", False), ("🇬🇧 English", True)):
-        sec = section(md, title)
+        sec = section(theory_md, title)
         if sec is None:
             continue
         if not en:
             topics.append({"t": folder, "b": layer(folder)})
-        for i, (q, a) in enumerate(re.findall(r"<summary>(.*?)</summary>(.*?)</details>", sec, re.S)):
-            q = re.sub(r"<b>\s*\d+\.\s*</b>\s*", "", q)
+        deck[en] = []
+        for i, (q, a) in enumerate(qa(sec)):
             card = {"id": f"{folder}#{'en' if en else ''}{i}", "t": folder, "q": plain(q), "a": plain(a)}
             if en:
                 card["en"] = True
             cards.append(card)
+            deck[en].append({"id": card["id"], "q": plain(q), "a": a})
 
-
-# практические задания: «## Задание N» и «## 🏥 На большом приложении» из Практика.md
-tasks = []
-for t in theory:
-    prac = next((f["md"] for f in t["files"] if f["name"] == "Практика"), None)
-    if not prac:
-        continue
-    parts = re.split(r"(?m)^## ", prac)
-    intro = re.sub(r"(?m)^# .*\n", "", parts[0]).strip()
-    for sec in parts[1:]:
-        title, _, body = sec.partition("\n")
-        if not (title.startswith("Задание") or title.startswith("🏥")):
+    parts = sections(theory_md)
+    h1 = re.search(r"(?m)^# (.*)$", parts[0][1])
+    title = re.sub(r"^\d+\.\s*", "", h1.group(1)).strip() if h1 else folder[3:]
+    steps = []
+    story = re.sub(r"(?m)^# .*\n?", "", parts[0][1]).strip()
+    who = re.search(r"📜\s*\*\*(Задача от [^*,]+)", story)
+    steps.append({"id": sid(n, "story", "story"), "k": "story", "title": "📜 " + (who.group(1) if who else "Задача"), "md": story})
+    en_sec = None
+    for t, body in parts[1:]:
+        if t.startswith("🧠"):
             continue
-        hints, sol = [], []
-        for summ, inner in re.findall(r"<details>\s*<summary>(.*?)</summary>(.*?)</details>", body, re.S):
-            (sol if re.search(r"Решение|Пример|Разбор", summ) else hints).append(inner.strip())
-        body = re.sub(r"<details>.*?</details>", "", body, flags=re.S).strip()
-        tasks.append({"id": f"{t['t'][:2]}/{title.strip()}", "topic": t["t"], "title": title.strip(),
-                      "intro": intro, "body": body, "hints": hints, "solution": "\n\n".join(sol)})
+        if t.startswith("🇬🇧"):
+            en_sec = body
+            continue
+        bonus = t.startswith("Под капотом")
+        steps.append({"id": sid(n, "th", t), "k": "bonus" if bonus else "th", "title": t, "md": body, **({"opt": True} if bonus else {})})
+    for i, c in enumerate(deck.get(False, [])):
+        steps.append({"id": sid(n, "q", c["id"]), "k": "q", "title": f"Вопрос {i + 1}", "q": c["q"], "a": c["a"], "card": c["id"]})
+
+    # практика: вводная «Перед началом» + задания «## Задание N» и «## 🏥 На большом приложении»
+    if prac_md:
+        pparts = sections(prac_md)
+        intro = re.sub(r"(?m)^# .*\n?", "", pparts[0][1]).strip()
+        if intro:
+            steps.append({"id": sid(n, "prep", "prep"), "k": "prep", "title": "🧰 Перед практикой", "md": intro})
+        for t, body in pparts[1:]:
+            hints, sol = [], []
+            for summ, inner in QA.findall(body):
+                (sol if re.search(r"Решение|Пример|Разбор", summ) else hints).append(inner.strip())
+            body = re.sub(r"<details>.*?</details>", "", body, flags=re.S).strip()
+            where = re.search(r"(?m)^\*\*Где:\*\*\s*(.*)$", body)
+            if where:
+                body = (body[:where.start()] + body[where.end():]).strip()
+            task = {"id": f"{n}/{t}", "topic": folder, "title": t, "intro": intro, "body": body,
+                    "where": where.group(1).strip() if where else "", "hints": hints, "solution": "\n\n".join(sol)}
+            tasks.append(task)
+            steps.append({"id": sid(n, "task", t), "k": "task", "title": t, "task": task["id"], "where": task["where"], "md": body,
+                          "hints": hints, "solution": task["solution"], **({"opt": True} if "★" in t else {})})
+    if en_sec is not None:
+        en_sec = re.sub(r"(?m)^> 🏁.*\n?", "", en_sec)
+        vocab = re.split(r"<details>", en_sec)[0].strip()
+        steps.append({"id": sid(n, "en", "en"), "k": "en", "title": "🇬🇧 English: на собеседовании", "md": vocab, "cards": deck.get(True, [])})
+    steps.append({"id": sid(n, "end", "end"), "k": "end", "title": "🏁 Глава пройдена"})
+    chapters[n] = {"n": n, "folder": folder, "title": title, "steps": steps}
 
 MEDBOOK = os.path.join(ROOT, "medbook")
 APP = {"pw": "1.61",
@@ -114,16 +162,25 @@ def read_json(path, default):
 RANKS = [{"icon": "🌱", "name": "Стажёр", "xp": 0}, {"icon": "🔍", "name": "Младший автоматизатор", "xp": 500},
          {"icon": "🧪", "name": "Junior AQA", "xp": 1500}, {"icon": "⚙️", "name": "Junior+ AQA", "xp": 3500},
          {"icon": "🚀", "name": "Middle AQA", "xp": 6000}, {"icon": "👑", "name": "Архитектор тестов", "xp": 9000}]
+# темы боссов — как в таблице ИГРА.md; босс стоит на карте после последней темы блока
 BOSSES = [
     {"n": 1, "name": "Привратник", "icon": "🛡️", "topics": ["01", "02", "03"], "after": "01–03", "goal": "Запустить MedBook тремя способами и объяснить, что происходит при клике «Войти»"},
     {"n": 2, "name": "Повелитель терминала", "icon": "⌨️", "topics": ["04", "05", "06"], "after": "04–06", "goal": "Без подсказок: Git-репозиторий и маленькая программа на TypeScript"},
     {"n": 3, "name": "Первый смоук", "icon": "💨", "topics": ["07", "08", "09", "10"], "after": "07–10", "goal": "Смоук-набор на запись к врачу с нуля"},
-    {"n": 4, "name": "Фреймворк", "icon": "🏗️", "topics": ["11", "12", "13", "14", "15", "16", "17"], "after": "11–17", "goal": "Свой мини-фреймворк: Page Object, вход под ролями, API, моки, отчёт"},
-    {"n": 5, "name": "Конвейер", "icon": "☁️", "topics": ["23", "18", "19"], "after": "23, 18, 19", "goal": "Тесты сами гоняются в GitHub Actions на каждый пуш"},
+    {"n": 4, "name": "Фреймворк", "icon": "🏗️", "topics": ["11", "12", "13", "14", "29", "15", "16", "17"], "after": "11–17, 29", "goal": "Свой мини-фреймворк: Page Object, вход под ролями, API, моки, отчёт"},
+    {"n": 5, "name": "Конвейер", "icon": "☁️", "topics": ["23", "18", "28", "19"], "after": "23, 18, 28, 19", "goal": "Тесты сами гоняются в GitHub Actions на каждый пуш"},
     {"n": 6, "name": "Кардио-отделение", "icon": "❤️", "topics": ["22", "24"], "after": "22, 24", "goal": "Стратегия и критичный набор для кардио-отделения"},
     {"n": 7, "name": "Распад монолита", "icon": "🧩", "topics": ["26", "25"], "after": "26, 25", "goal": "Одни тесты на монолите и микросервисах + падение сервиса"},
-    {"n": 8, "name": "Финальный босс: собеседование", "icon": "👑", "topics": ["20", "21"], "after": "20, 21", "goal": "Пробное собеседование на Middle AQA с Claude"},
+    {"n": 8, "name": "Финальный босс: собеседование", "icon": "👑", "topics": ["20", "27", "21"], "after": "20, 27, 21", "goal": "Пробное собеседование на Middle AQA с Claude"},
 ]
+for b in BOSSES:
+    b["at"] = b["topics"][-1]  # после какой главы стоит на карте
+boss_md = {}
+for name in sorted(os.listdir(os.path.join(ROOT, "bossy"))):
+    m = re.match(r"(\d+)\s", name)
+    if m and name.endswith(".md"):
+        boss_md[int(m.group(1))] = re.sub(r"(?m)^# .*\n?", "", open(os.path.join(ROOT, "bossy", name), encoding="utf-8").read()).strip()
+
 igra = read_json(os.path.join(ROOT, "igra.json"), {})
 journal = igra.get("journal", [])
 topics_done = [str(t).zfill(2) for t in igra.get("topics_done", [])]
@@ -133,7 +190,7 @@ data = read_json(os.path.join(ROOT, "СПОЙЛЕРЫ", "трофеи.json"), No
 if data:
     # в телефон — только загадка; название — только у найденных; описание и место бага не попадают никогда
     trophies = [{"riddle": t["riddle"], "name": t["name"] if t["id"] in bugs_found else ""} for t in data["trophies"]]
-pool = [c for c in cards if c["t"][:2] in topics_done] or [c for c in cards if c["t"].startswith("01")]
+BUILT = datetime.datetime.now()
 GAME = {
     "ranks": RANKS, "bosses": BOSSES, "trophies": trophies,
     "badges": read_json(os.path.join(ROOT, "_игра-значки.json"), {"badges": []})["badges"],
@@ -144,10 +201,10 @@ GAME = {
     "official": {"xp": sum(int(j.get("xp", 0)) for j in journal), "journal": journal[-8:][::-1], "topics": topics_done,
                  "bosses": [int(b) for b in igra.get("bosses_won", [])], "bugs": sorted(bugs_found),
                  "achievements": igra.get("achievements", [])},
-    "cards": pool,
-    "poolNote": "Вопросы — из пройденных тем." if any(c["t"][:2] in topics_done for c in cards) else "Пока ни одна тема не отмечена пройденной — вопросы из темы 01.",
-    "built": __import__("datetime").date.today().strftime("%d.%m.%Y"),
+    "order": [n for n in ORDER if n in chapters] + [n for n in sorted(chapters) if n not in ORDER],
+    "built": BUILT.strftime("%d.%m.%Y"), "v": BUILT.strftime("%Y%m%d%H%M%S"),
 }
+QUEST = {"chapters": [chapters[n] for n in GAME["order"]], "bosses": {str(k): v for k, v in boss_md.items()}, "app": APP}
 GAME_CORE = "<script>\n" + open(os.path.join(ROOT, "_игра-ядро.js"), encoding="utf-8").read() + "\n</script>\n"
 
 
@@ -169,59 +226,44 @@ def head(title):
 <meta name="theme-color" content="{ACCENT}">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-"""
-
-
-NAV_CSS = """<style>
-.appnav { display: flex; gap: 6px; max-width: 720px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)) }
-.appnav a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; line-height: 1.2; white-space: nowrap }
-.appnav a span:first-child { font-size: 18px; line-height: 1.2 }
-.appnav a[aria-current] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
-</style>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 """
 
 
-def nav(current):
-    # 4 вкладки на ширине iPhone (~393px): значок сверху, короткая подпись снизу
-    links = [("theory.html", "📖", "Темы"), ("./", "🎯", "Вопросы"), ("practice.html", "🛠", "Практика"), ("game.html", "🏆", "Игра")]
-    return '<nav class="appnav">' + "".join(
-        f'<a href="{href}"{" aria-current=page" if href == current else ""}><span aria-hidden="true">{ico}</span><span>{label}</span></a>'
-        for href, ico, label in links) + "</nav>\n"
-
-
-# страница теории — та же, что в «Собеседовании», но данные просто из theory.json
-import importlib.util
-spec = importlib.util.spec_from_file_location("sob", os.path.join(ROOT, "..", "Собеседование-2026", "_собрать-iphone.py"))
-sob_src = open(spec.origin, encoding="utf-8").read()
-THEORY_PAGE = re.search(r'THEORY_PAGE = """(.*?)"""', sob_src, re.S).group(1)
-THEORY_PAGE = THEORY_PAGE.replace('aria-label="Компетенция"', 'aria-label="Тема"')
-UNLOCK = '<script>window.unlock = () => fetch("theory.json").then(r => r.json());</script>\n'
-
-page = open(os.path.join(ROOT, "_тренажёр-шаблон.html"), encoding="utf-8").read()
-page = page.replace("__CARDS__", json.dumps(cards, ensure_ascii=False)).replace("__TOPICS__", json.dumps(topics, ensure_ascii=False))
-page = page.replace("<title>Тренажёр автоматизации</title>", "")
-STYLE = re.search(r"<style>.*?</style>", page, re.S).group(0)
+trainer = open(os.path.join(ROOT, "_тренажёр-шаблон.html"), encoding="utf-8").read()
+trainer = trainer.replace("__CARDS__", json.dumps(cards, ensure_ascii=False)).replace("__TOPICS__", json.dumps(topics, ensure_ascii=False))
+trainer = trainer.replace("<title>Тренажёр автоматизации</title>", "")
+STYLE = re.search(r"<style>.*?</style>", trainer, re.S).group(0)
+FONTS = "\n".join(l for l in trainer.split("\n") if "fonts.g" in l)
 marked = open(os.path.join(ROOT, "_marked.min.js"), encoding="utf-8").read()
+BACK = ('<style>.backlink{display:block;max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 0;'
+        'color:var(--accent);font-weight:600;text-decoration:none}</style>\n<a class="backlink" href="./#review">← К квесту</a>\n')
 
 MANIFEST = {
     "name": "Автоматизация: Playwright", "short_name": "AQA", "lang": "ru",
-    "start_url": "theory.html", "scope": "./", "display": "standalone",
+    "start_url": "./", "scope": "./", "display": "standalone",
     "background_color": "#eef2f0", "theme_color": ACCENT,
     "icons": [{"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
-SW = """const CACHE = "aqa";
-const FILES = ["./", "theory.html", "practice.html", "game.html", "theory.json", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
+SW = """const CACHE = "aqa-quest-%s";
+const FILES = ["./", "quest.json", "trainer.html", "theory.html", "practice.html", "game.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting() });
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request)
     .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r })
-    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("theory.html"))));
+    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./"))));
 });
-"""
+""" % GAME["v"]
+
+
+def redirect(to):
+    """Старый адрес (закладка, ярлык «Домой» со старым start_url) → карта квеста."""
+    return (head("AQA") + f'<meta http-equiv="refresh" content="0; url=./{to}">\n'
+            f'<script>location.replace("./{to}")</script>\n</head><body><p><a href="./{to}">Открыть курс</a></p></body></html>\n')
 
 
 def icon(size, path):
@@ -239,21 +281,19 @@ def write(name, content):
 
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
-write("index.html", head("Тренажёр автоматизации") + NAV_CSS + GAME_CORE + "</head><body>\n" + nav("./") + page + "\n</body></html>\n")
-write("theory.html", head("Автоматизация: темы") + UNLOCK + STYLE + "\n" + NAV_CSS + "</head><body>\n"
-      + nav("theory.html") + THEORY_PAGE.replace("__MARKED__", marked) + "\n</body></html>\n")
-practice = open(os.path.join(ROOT, "_практика-шаблон.html"), encoding="utf-8").read()
-practice = practice.replace("__TASKS__", js(tasks)).replace("__APP__", js(APP)).replace("__MARKED__", marked)
-write("practice.html", head("Автоматизация: практика") + STYLE + "\n" + NAV_CSS + "</head><body>\n"
-      + nav("practice.html") + practice + "\n</body></html>\n")
-game = open(os.path.join(ROOT, "_игра-шаблон.html"), encoding="utf-8").read().replace("__GAME__", js(GAME))
-write("game.html", head("Автоматизация: игра") + STYLE + "\n" + NAV_CSS + GAME_CORE + "</head><body>\n" + nav("game.html") + game + "\n</body></html>\n")
-write("theory.json", json.dumps({"topics": theory, "paths": {}, "images": {}}, ensure_ascii=False))
+quest = open(os.path.join(ROOT, "_квест-шаблон.html"), encoding="utf-8").read()
+quest = quest.replace("__GAME__", js(GAME)).replace("__MARKED__", marked)
+write("index.html", head("AQA: квест") + FONTS + "\n" + STYLE + "\n" + GAME_CORE + "</head><body>\n" + quest + "\n</body></html>\n")
+write("trainer.html", head("AQA: собеседование") + GAME_CORE + "</head><body>\n" + BACK + trainer + "\n</body></html>\n")
+write("quest.json", json.dumps(QUEST, ensure_ascii=False))
+write("theory.html", redirect(""))
+write("practice.html", redirect(""))
+write("game.html", redirect("#bag"))
 write("manifest.webmanifest", json.dumps(MANIFEST, ensure_ascii=False, indent=1))
 write("sw.js", SW)
 icon(180, os.path.join(OUT, "icon-180.png"))
 icon(512, os.path.join(OUT, "icon-512.png"))
-# проверка: в телефоне нет текста из спойлеров (описание багов и названия ненайденных трофеев)
+# проверка: в телефоне нет текста из спойлеров (описание багов и названия ненайденных трофеев) — во всех файлах сборки
 leaks = []
 for spoiler in ("баги.md", "баги-микросервисы.md", "баги-агент.md", "баги-уязвимости.md"):
     p = os.path.join(ROOT, "СПОЙЛЕРЫ", spoiler)
@@ -262,11 +302,14 @@ for spoiler in ("баги.md", "баги-микросервисы.md", "баги
             leaks += [c.strip() for c in row.split("|")[1:3] if len(c.strip()) > 25]  # колонки «Баг» и «Чем ловится»
 data = read_json(os.path.join(ROOT, "СПОЙЛЕРЫ", "трофеи.json"), {"trophies": []})
 leaks += [t["name"] for t in data["trophies"] if t["id"] not in bugs_found]
-game_html = open(os.path.join(OUT, "game.html"), encoding="utf-8").read()
-found = [x for x in leaks if x in game_html]
-if found:
-    shutil.rmtree(OUT)
-    raise SystemExit("СТОП: в game.html попал спойлер: " + found[0])
+for name in os.listdir(OUT):
+    if name.endswith((".html", ".json", ".js")):
+        text = open(os.path.join(OUT, name), encoding="utf-8").read()
+        found = [x for x in leaks if x in text]
+        if found:
+            shutil.rmtree(OUT)
+            raise SystemExit(f"СТОП: в {name} попал спойлер: " + found[0])
 size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) / 1e6
 n_en = sum(1 for c in cards if c.get("en"))
-print(f"Готово: {OUT} ({size:.1f} МБ, {len(theory)} тем, {len(cards) - n_en} вопросов + {n_en} English, {len(tasks)} заданий практики)")
+n_steps = sum(len(c["steps"]) for c in chapters.values())
+print(f"Готово: {OUT} ({size:.1f} МБ, {len(chapters)} глав, {n_steps} шагов, {len(cards) - n_en} вопросов + {n_en} English, {len(tasks)} заданий практики)")

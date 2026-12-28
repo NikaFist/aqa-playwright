@@ -1,9 +1,13 @@
 // Ядро игры для телефона: XP с телефона, огонёк, тост «+5 XP», конфетти, синхронизация через приватный GitHub Gist.
-// Вставляется сборкой (_собрать-iphone.py) в index.html и game.html. Официальный XP (igra.json) сюда не входит.
-// Состояние в localStorage "game": { v, ev: { id события: xp }, seen: { rank, badges } }.
+// Вставляется сборкой (_собрать-iphone.py) в index.html (квест) и trainer.html. Официальный XP (igra.json) сюда не входит.
+// Состояние в localStorage "game": { v, ev: { id события: xp }, seen: { rank, badges }, steps: [...], skip: [...], forced: [...] }.
 // id событий уникальны и одинаковы на всех устройствах, поэтому слияние = объединение, ничего не теряется:
 //   k:ДАТА:хеш-вопроса — «знала» в вопросе (+5, раз в день на вопрос); e:… — то же для английского вопроса;
-//   m:ДАТА — мини-миссия дня (+10).
+//   m:ДАТА — мини-миссия дня (+10); p:NN:хеш-задания — задание практики отмечено на телефоне (+30, один раз).
+// XP за задания (p:) — предварительный: когда Claude отмечает тему пройденной (topics_done), он начисляет задания
+// официально, и p:-очки этой темы перестают считаться (setOfficial), чтобы не было двойного счёта.
+// steps — пройденные шаги квеста, skip — пропущенные «пока», forced — главы, открытые «всё равно»:
+// слияние = объединение множеств, как и для ev.
 // Бонус огонька (+20 за каждые 7 дней подряд) не хранится, а считается по датам миссий.
 (() => {
   const KEY = "game", FILE = "aqa-igra.json", DESC = "AQA Playwright: прогресс игры (синхронизация телефона и компьютера)";
@@ -16,19 +20,23 @@
   function norm(s) {
     s = s && typeof s === "object" ? s : {};
     const ev = {};
-    if (s.ev && typeof s.ev === "object") for (const [k, v] of Object.entries(s.ev)) if (/^[kem]:/.test(k) && Number.isFinite(+v)) ev[k] = +v;
+    if (s.ev && typeof s.ev === "object") for (const [k, v] of Object.entries(s.ev)) if (/^[kemp]:/.test(k) && Number.isFinite(+v)) ev[k] = +v;
     const seen = s.seen && typeof s.seen === "object" ? s.seen : {};
-    return { v: 1, ev, seen: { rank: Math.max(0, +seen.rank || 0), badges: Array.isArray(seen.badges) ? [...new Set(seen.badges.map(String))] : [] } };
+    const set = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x.length < 80))] : [];
+    return { v: 1, ev, seen: { rank: Math.max(0, +seen.rank || 0), badges: Array.isArray(seen.badges) ? [...new Set(seen.badges.map(String))] : [] },
+      steps: set(s.steps), skip: set(s.skip), forced: set(s.forced) };
   }
   // одинаковый текст для одинакового состояния (ключи по порядку) — чтобы понимать, изменилось ли что-то
   function canon(s) {
     s = norm(s);
     const ev = {}; for (const k of Object.keys(s.ev).sort()) ev[k] = s.ev[k];
-    return JSON.stringify({ v: 1, ev, seen: { rank: s.seen.rank, badges: [...s.seen.badges].sort() } });
+    return JSON.stringify({ v: 1, ev, seen: { rank: s.seen.rank, badges: [...s.seen.badges].sort() },
+      steps: [...s.steps].sort(), skip: [...s.skip].sort(), forced: [...s.forced].sort() });
   }
   function merge(a, b) {
     a = norm(a); b = norm(b);
-    return norm({ ev: { ...a.ev, ...b.ev }, seen: { rank: Math.max(a.seen.rank, b.seen.rank), badges: [...a.seen.badges, ...b.seen.badges] } });
+    return norm({ ev: { ...a.ev, ...b.ev }, seen: { rank: Math.max(a.seen.rank, b.seen.rank), badges: [...a.seen.badges, ...b.seen.badges] },
+      steps: [...a.steps, ...b.steps], skip: [...a.skip, ...b.skip], forced: [...a.forced, ...b.forced] });
   }
   const load = () => { try { return norm(JSON.parse(localStorage.getItem(KEY) || "null")) } catch (e) { return norm(null) } };
   let st = load();
@@ -44,14 +52,26 @@
     return true;
   }
 
+  // шаги квеста: добавить в множество (steps / skip / forced); несколько сразу — одной записью
+  function mark(list, ids) {
+    ids = [].concat(ids).filter(Boolean);
+    st = merge(load(), st);
+    const fresh = ids.filter(id => !st[list].includes(id));
+    if (!fresh.length) return false;
+    st[list] = [...st[list], ...fresh]; store(); notify(); schedule();
+    return true;
+  }
+  let official = new Set();
   function stats() {
-    let xp = 0, knew = 0, knewEn = 0; const days = [];
-    for (const [id, v] of Object.entries(st.ev)) { xp += v; if (id[0] === "k" || id[0] === "e") knew++; if (id[0] === "e") knewEn++; if (id[0] === "m") days.push(id.slice(2)) }
+    let xp = 0, knew = 0, knewEn = 0, tasks = 0; const days = [];
+    for (const [id, v] of Object.entries(st.ev)) {
+      if (id[0] === "p") { if (official.has(id.slice(2, 4))) continue; tasks++ }
+      xp += v; if (id[0] === "k" || id[0] === "e") knew++; if (id[0] === "e") knewEn++; if (id[0] === "m") days.push(id.slice(2)) }
     days.sort();
     let run = 0, best = 0, bonus = 0, prev = null;
     for (const d of days) { run = prev && dayDiff(prev, d) === 1 ? run + 1 : 1; if (run % 7 === 0) bonus += 20; best = Math.max(best, run); prev = d }
     const streak = prev && dayDiff(prev, today()) <= 1 ? run : 0;
-    return { xp: xp + bonus, bonus, knew, knewEn, missions: days.length, streak, best, doneToday: days.includes(today()) };
+    return { xp: xp + bonus, bonus, knew, knewEn, tasks, missions: days.length, streak, best, doneToday: days.includes(today()) };
   }
 
   // ---- тост и конфетти ----
@@ -66,6 +86,7 @@
 @keyframes g-fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9 } }`;
   document.head.append(css);
   function toast(text) {
+    document.querySelectorAll(".g-toast").forEach(x => x.remove()); // новый тост заменяет старый, а не ложится сверху
     const d = document.createElement("div"); d.className = "g-toast"; d.textContent = text; d.setAttribute("role", "status");
     document.body.append(d);
     setTimeout(() => d.classList.add("out"), 1600); setTimeout(() => d.remove(), 2000);
@@ -92,6 +113,10 @@
     cardId = String(cardId);
     const kind = /#en\d+$/.test(cardId) ? "e" : "k"; // английский вопрос: id вида «01 …#en3»
     if (add(`${kind}:${today()}:${hash(cardId)}`, 5)) toast("+5 XP");
+  }
+  function taskDone(taskId, n) {
+    if (add(`p:${String(n).padStart(2, "0")}:${hash(String(taskId))}`, 30)) { if (!official.has(String(n).padStart(2, "0"))) toast("+30 XP · задание"); return true }
+    return false;
   }
   function missionDone() {
     if (!add("m:" + today(), 10)) return false;
@@ -176,6 +201,9 @@
   addEventListener("storage", e => { if (e.key === KEY) { st = merge(load(), st); notify() } });
   if (lsGet("gist-token")) setTimeout(syncNow, 300);
 
-  window.Game = { today, dayDiff, hash, stats, knew, missionDone, markSeen, seen: () => st.seen, toast, confetti,
+  window.Game = { today, dayDiff, hash, stats, knew, missionDone, taskDone, markSeen, seen: () => st.seen, toast, confetti,
+    ev: () => st.ev, state: () => st, setOfficial: list => { official = new Set(list) },
+    done: id => st.steps.includes(id), skipped: id => st.skip.includes(id), forced: n => st.forced.includes(n),
+    markDone: ids => mark("steps", ids), markSkip: ids => mark("skip", ids), force: n => mark("forced", n),
     sync, syncNow, connect, disconnect, connected: () => !!lsGet("gist-token"), on: f => listeners.push(f), _merge: merge, _canon: canon };
 })();

@@ -1,0 +1,1143 @@
+<style>
+/* Квест: одна страница. Шапка (звание, XP, огонёк) → вид (карта / глава / шаг / босс / рюкзак / справочник / повторение) → нижняя панель шага.
+   Адрес = текущий вид: #t07/s3, #boss1, #bag, #ref, #review — работают «Назад» браузера, свайп на iPhone и обновление. */
+:root { --boss: #b45309; --boss-bg: #fdf0e1 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --boss: #f2a65a; --boss-bg: #2c2013 } }
+:root[data-theme="dark"] { --boss: #f2a65a; --boss-bg: #2c2013 }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; overflow-x: hidden }
+a { color: var(--accent) }
+.btn { min-height: 46px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--ink); line-height: 1.25 }
+.btn.main { color: var(--accent-ink) }
+.btn.big { width: 100%; font-size: 18px; font-weight: 600; min-height: 54px; border-radius: 14px }
+.btn.ghost { background: none }
+.mute { color: var(--mute) }
+.wrap { padding-block: 12px 120px; gap: 14px }
+
+/* ---- шапка ---- */
+.hud { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line) }
+.hud-in { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: stretch;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)) }
+.hud-main { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 6px 12px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--ink) }
+.hud-main .ri { font-size: 26px; line-height: 1 }
+.hud-mid { min-width: 0; display: flex; flex-direction: column; gap: 4px }
+.hud-row { display: flex; gap: 6px; align-items: baseline; font-size: 14px; white-space: nowrap; min-width: 0 }
+.hud-row b { overflow: hidden; text-overflow: ellipsis; font-weight: 600 }
+.hud-row span { color: var(--mute); font-variant-numeric: tabular-nums; margin-left: auto }
+.meter { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .6s ease }
+.hud-fire { font: 700 16px/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap }
+.hud-fire.off { filter: grayscale(1); opacity: .5 }
+.hud-ico { flex: none; width: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: 22px; cursor: pointer; color: var(--ink) }
+
+/* ---- карта ---- */
+.maphead h1 { font: 700 22px/1.2 var(--display); margin: 0 }
+.maphead p { margin: 4px 0 0; font-size: 14px }
+.side { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--hint); background: var(--hint-bg); color: var(--ink); text-decoration: none }
+.side .ico { font-size: 26px }
+.side b { display: block }
+.side small { color: var(--mute) }
+.map { position: relative; margin-top: 6px }
+.map svg { position: absolute; inset: 0; overflow: visible; pointer-events: none }
+.node { position: absolute; left: 0; right: 0; display: block; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent }
+.dot { position: absolute; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font: 700 18px/1 var(--display);
+  background: var(--surface); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); color: var(--ink) }
+.dot .bd { position: absolute; right: -8px; bottom: -8px; font-size: 17px; line-height: 1 }
+.node.done .dot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000) }
+.node.cur .dot { border-color: var(--accent); border-width: 4px; box-shadow: 0 4px 0 var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent) }
+.node.open .dot { border-color: var(--accent) }
+.node.locked .dot { background: var(--chip); color: var(--mute) }
+.lbl { position: absolute; top: 50%; transform: translateY(-50%); font-size: 14.5px; line-height: 1.25 }
+.lbl b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden }
+.lbl small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 2px }
+.node.locked .lbl b { color: var(--mute) }
+.node.cur .lbl b { color: var(--accent) }
+.node.boss .dot { width: 78px; height: 78px; font-size: 34px; border-color: var(--boss); background: var(--boss-bg); box-shadow: 0 4px 0 var(--boss) }
+.node.boss.locked .dot { filter: grayscale(.8); opacity: .7 }
+.node.boss.won .dot { background: var(--boss); }
+.node.boss .lbl { top: auto; transform: none; left: 0; right: 0; text-align: center }
+.node.boss .lbl b { color: var(--boss) }
+@media (prefers-reduced-motion: no-preference) { .node.cur .dot { animation: pulse 1.8s ease-in-out infinite } @keyframes pulse { 50% { transform: scale(1.06) } } }
+.fab { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100% - 32px));
+  box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+
+/* ---- глава ---- */
+.crumbs { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 14px; min-width: 0 }
+.crumbs a { text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; padding: 6px 0 }
+.crumbs span { color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums }
+.chhead { display: flex; flex-direction: column; gap: 8px }
+.chhead h1 { font: 700 23px/1.2 var(--display); margin: 0; text-wrap: balance }
+.chhead .k { font-size: 13px; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; font-weight: 600 }
+.lockbox { border-radius: 14px; padding: 12px 14px; background: var(--chip); display: flex; flex-direction: column; gap: 8px }
+.groups { display: flex; flex-direction: column; gap: 14px }
+.group h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute) }
+.slist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.srow { display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); text-decoration: none }
+.srow .si { width: 26px; text-align: center; font-size: 18px; flex: none }
+.srow .st { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3 }
+.srow .sx { font-size: 12px; color: var(--mute); flex: none }
+.srow.done { border-color: color-mix(in srgb, var(--good) 45%, var(--line)) }
+.srow.cur { border-color: var(--accent); border-width: 2px; font-weight: 600 }
+.srow.locked { opacity: .55 }
+
+/* ---- шаг ---- */
+.sprog { height: 6px; border-radius: 999px; background: var(--chip); overflow: hidden }
+.sprog i { display: block; height: 100%; background: var(--accent) }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.kind { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; font-weight: 600 }
+.kind .say { margin-left: auto; text-transform: none; letter-spacing: 0; min-height: 38px; padding: 6px 12px; font-size: 15px }
+.card h2 { font: 600 20px/1.3 var(--display); margin: 0; text-wrap: balance; overflow-wrap: anywhere }
+.qtext { font: 500 21px/1.35 var(--display); margin: 0; text-wrap: pretty; overflow-wrap: anywhere }
+.doc { overflow-wrap: anywhere; min-width: 0; font-size: 16.5px }
+.doc > :first-child { margin-top: 0 }
+.doc > :last-child { margin-bottom: 0 }
+.doc h3 { font-size: 17px; margin: 18px 0 6px }
+.doc h4 { font-size: 16px; margin: 14px 0 4px }
+.doc p, .doc li { line-height: 1.55 }
+.doc img { display: none }
+.doc table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 14px; margin: 10px 0; max-width: 100% }
+.doc th, .doc td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; min-width: 96px }
+.doc th { background: var(--chip); text-align: left }
+.doc pre { overflow-x: auto; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; max-width: 100% }
+.doc code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: var(--chip); border-radius: 5px; padding: 1px 4px }
+.doc pre code { background: none; padding: 0 }
+.doc blockquote { margin: 10px 0; padding: 8px 14px; border-left: 4px solid var(--hint); background: var(--hint-bg); border-radius: 0 10px 10px 0 }
+.doc blockquote p { margin: 6px 0 }
+.doc details { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 10px 0 }
+.doc details[open] { background: var(--bg) }
+.doc details p { white-space: normal; font-size: inherit }
+.doc summary { font-weight: 600 }
+.doc .xlink { color: var(--accent); text-decoration: underline dotted }
+.story blockquote { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)) }
+#body, #encard { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.where p { margin: 0 }
+details.doc { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px }
+details.doc[open] { background: var(--bg) }
+.g-toast { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 84px) !important }
+.where { border-radius: 12px; padding: 10px 12px; background: var(--chip); font-size: 15px; overflow-wrap: anywhere }
+.where b { color: var(--accent) }
+.reveal { background: var(--hint-bg); border-radius: 12px; padding: 10px 14px; overflow-wrap: anywhere }
+.reveal > h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--hint) }
+.answer { background: var(--chip); border-radius: 12px; padding: 10px 14px }
+.answer > h3, .fb h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--mute) }
+.fb { border-top: 1px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere }
+.fb .v { font-weight: 700; font-size: 18px }
+.v.ok, .v.full, .v.self { color: var(--good) } .v.almost, .v.partial, .v.hint { color: var(--hint) } .v.wrong, .v.off, .v.miss { color: var(--bad) }
+.fb .item { border-left: 3px solid var(--hint); padding: 2px 0 2px 10px; display: flex; flex-direction: column; gap: 4px }
+.fb .item > div > p { display: inline; margin: 0 }
+.fb pre { overflow-x: auto; background: var(--chip); border-radius: 10px; padding: 10px 12px; font-size: 13px }
+textarea.ans { min-height: 90px; font-size: 16px }
+textarea.code { min-height: 180px; font: 14px/1.45 ui-monospace, Menlo, monospace; tab-size: 2 }
+.keys { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; -webkit-overflow-scrolling: touch; max-width: 100% }
+.keys button { flex: 0 0 auto; min-width: 40px; min-height: 38px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font: 14px ui-monospace, Menlo, monospace; cursor: pointer }
+.row { display: flex; gap: 8px; flex-wrap: wrap }
+.row > .btn { flex: 1 1 auto }
+.grade .btn { flex: 1 1 0; min-width: 0; padding-inline: 6px }
+.st { font-size: 14px; color: var(--mute) }
+.st.err { color: var(--bad) }
+.donebox { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 12%, var(--surface)); color: var(--good); font-weight: 600 }
+.pager { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap }
+.pager i { width: 10px; height: 10px; border-radius: 50%; background: var(--chip); border: 1px solid var(--line) }
+.pager i.self { background: var(--good); border-color: var(--good) } .pager i.miss { background: var(--bad); border-color: var(--bad) }
+.pager i.hint { background: var(--hint); border-color: var(--hint) } .pager i.now { outline: 2px solid var(--accent); outline-offset: 1px }
+.bonus-note { font-size: 14px; color: var(--hint); font-weight: 600 }
+.finish { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center }
+.finish .big { font-size: 56px; line-height: 1 }
+.finish h2 { font-size: 22px }
+.nextcard { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--accent); text-decoration: none; color: var(--ink); text-align: left }
+.nextcard.boss { border-color: var(--boss); background: var(--boss-bg) }
+.nextcard .ico { font-size: 34px }
+.nextcard b { display: block }
+.debt { text-align: left; width: 100%; margin: 0; padding-left: 20px; font-size: 15px }
+.stepbar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line) }
+.stepbar-in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1.4fr; gap: 8px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)) }
+.stepbar .btn { min-height: 50px; padding-inline: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.stepbar #sb-map { width: 54px; font-size: 20px; padding: 0 }
+
+/* ---- босс ---- */
+.bosshero { background: var(--boss-bg); border-color: color-mix(in srgb, var(--boss) 40%, var(--line)); align-items: center; text-align: center }
+.bosshero .bico { font-size: 60px; line-height: 1 }
+.bosshero h1 { font: 700 22px/1.2 var(--display); margin: 0; color: var(--boss) }
+.chip { background: var(--chip); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600 }
+.chip.won { background: var(--good); color: var(--surface) } .chip.open { background: var(--boss); color: var(--surface) }
+.claudebox { border: 2px dashed var(--boss); border-radius: 14px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; width: 100% }
+.claudebox code { font: 600 18px ui-monospace, Menlo, monospace; background: var(--surface); padding: 4px 10px; border-radius: 8px }
+
+/* ---- рюкзак (как была вкладка «Игра») ---- */
+.g-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 90px }
+.g-card h2 { font: 600 17px/1.3 var(--display); margin: 0; letter-spacing: -.01em }
+.g-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)) }
+.g-rank { display: flex; gap: 14px; align-items: center }
+.g-rank .ico { font-size: 44px; line-height: 1 }
+.g-rank .name { font: 700 21px/1.2 var(--display) }
+.g-meter { height: 12px; border-radius: 999px; background: var(--chip); overflow: hidden }
+.g-meter i { display: block; height: 100%; background: var(--accent); border-radius: 999px }
+.g-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-variant-numeric: tabular-nums }
+.g-fire { display: flex; gap: 12px; align-items: center }
+.g-fire .big { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums }
+.g-fire .flame { font-size: 34px; line-height: 1 }
+.g-fire.off .flame { filter: grayscale(1); opacity: .45 }
+.g-q { font: 500 18px/1.35 var(--display); margin: 0; text-wrap: pretty }
+.g-a { white-space: pre-wrap; background: var(--chip); border-radius: 12px; padding: 10px 14px; font-size: 15px; margin: 0 }
+.g-steps { display: flex; gap: 6px }
+.g-steps i { flex: 1; height: 6px; border-radius: 999px; background: var(--chip) }
+.g-steps i.self { background: var(--good) } .g-steps i.miss { background: var(--bad) } .g-steps i.now { background: var(--accent); opacity: .5 }
+.g-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.g-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none }
+.g-item .ico { font-size: 24px; line-height: 1.2; width: 30px; text-align: center; flex: none }
+.g-item .t { font-weight: 600 }
+.g-item .s { font-size: 14px; color: var(--mute) }
+.g-item.locked { opacity: .6 }
+.g-item.won { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)) }
+.g-item.open { border-color: var(--boss) }
+.g-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px }
+.g-badge { border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center }
+.g-badge .ico { font-size: 30px; line-height: 1.1 }
+.g-badge .t { font-size: 13px; font-weight: 600; line-height: 1.25 }
+.g-badge .s { font-size: 12px; color: var(--mute); line-height: 1.25 }
+.g-badge.got { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)) }
+.g-badge:not(.got) .ico { filter: grayscale(1); opacity: .4 }
+.g-badge:not(.got) .t { color: var(--mute) }
+.g-trophy .riddle { font-style: italic; font-size: 14px; color: var(--mute) }
+.g-trophy.found .t { color: var(--accent) }
+.g-sync input, .g-set input[type=password] { flex: 1 1 200px; min-width: 0; font: inherit; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg) }
+.g-sync .err { color: var(--bad) } .g-sync .ok { color: var(--good) }
+.g-small { font-size: 13px; color: var(--mute) }
+.g-set label { display: flex; gap: 10px; align-items: center; font-size: 16px }
+.g-set input[type=checkbox] { width: 22px; height: 22px }
+.banner-wrap { position: fixed; z-index: 60; left: 0; right: 0; top: calc(max(8px, env(safe-area-inset-top, 0px)) + 70px); padding: 0 16px; display: flex; justify-content: center; pointer-events: none }
+.g-banner { pointer-events: auto; width: min(440px, 100%); border-radius: 16px; padding: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  display: flex; flex-direction: column; gap: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.3) }
+.g-banner .big { font: 700 19px/1.25 var(--display) }
+.g-banner button { align-self: flex-start; margin-top: 6px; background: var(--accent-ink); color: var(--accent); border: 0 }
+@media (prefers-reduced-motion: no-preference) { .g-banner { animation: g-pop .45s cubic-bezier(.2, 1.4, .4, 1) } @keyframes g-pop { from { transform: scale(.9); opacity: 0 } } }
+
+/* ---- справочник и повторение ---- */
+.search { width: 100%; font: inherit; font-size: 17px; color: var(--ink); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface) }
+.hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.hit { display: block; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; overflow-wrap: anywhere }
+.hit small { display: block; color: var(--mute); font-size: 12.5px }
+.hit span { display: block; font-size: 14px; color: var(--mute); margin-top: 2px }
+.hit mark { background: color-mix(in srgb, var(--hint) 35%, transparent); color: inherit; border-radius: 3px }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface) }
+.seg2 a { padding: 12px 8px; text-align: center; text-decoration: none; color: var(--ink); font-weight: 600 }
+.seg2 a[aria-current] { background: var(--accent); color: var(--accent-ink) }
+h1.page { font: 700 22px/1.2 var(--display); margin: 0 }
+[hidden] { display: none !important }
+</style>
+
+<header class="hud"><div class="hud-in">
+  <button class="hud-main" id="hud" aria-label="Рюкзак: звание, значки, трофеи, награды">
+    <span class="ri" id="h-ico">🌱</span>
+    <span class="hud-mid"><span class="hud-row"><b id="h-rank"></b><span id="h-xp"></span></span><span class="meter"><i id="h-bar"></i></span></span>
+    <span class="hud-fire" id="h-fire">🔥0</span>
+  </button>
+  <button class="hud-ico" id="h-ref" aria-label="Справочник: поиск и повторение">🔎</button>
+</div></header>
+<main class="wrap" id="view"><p class="mute">Загружаю курс…</p></main>
+<nav class="stepbar" id="stepbar" hidden><div class="stepbar-in">
+  <button class="btn" id="sb-back">← Назад</button>
+  <a class="btn" id="sb-map" href="#" aria-label="К карте">🗺</a>
+  <button class="btn main" id="sb-next">Дальше →</button>
+</div></nav>
+<div class="banner-wrap" id="banner"></div>
+
+<script>__MARKED__</script>
+<script>
+const G = __GAME__;
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+const KEYS = ["(", ")", "{", "}", "[", "]", "\"", "'", "`", ";", ".", ",", "=>", "=", ":", "/", "<", ">", "await ", "expect(", "page.", "getByRole(", "  "];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c };
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+const lsRaw = k => { try { return localStorage.getItem(k) || "" } catch (e) { return "" } };
+const fmt = n => n.toLocaleString("ru-RU");
+const md = s => marked.parse(s || "");
+
+// ---- что засчитано официально (igra.json, ведёт Claude) ----
+Game.setOfficial(G.official.topics);
+const offDone = new Set(G.official.topics), won = new Set(G.official.bosses), bugs = new Set(G.official.bugs), manual = new Set(G.official.achievements);
+const bossAfter = {}; G.bosses.forEach(b => { bossAfter[b.at] = b });
+let Q = null, CH = [], byN = {}, NODES = [];
+let D = new Set(), K = new Set(), F = new Set();
+function sets() { const s = Game.state(); D = new Set(s.steps); K = new Set(s.skip); F = new Set(s.forced) }
+
+// ---- состояние шагов и глав ----
+const endStep = ch => ch.steps[ch.steps.length - 1];
+const isDone = (ch, s) => offDone.has(ch.n) || D.has(s.id);
+const isPassed = (ch, s) => isDone(ch, s) || K.has(s.id);
+const stepOpen = (ch, i) => i === 0 || isPassed(ch, ch.steps[i - 1]) || isPassed(ch, ch.steps[i]);
+const chDone = ch => offDone.has(ch.n) || D.has(endStep(ch).id);
+const chStarted = ch => ch.steps.some(s => D.has(s.id) || K.has(s.id));
+const chIdx = ch => CH.indexOf(ch);
+function chOpen(ch) {
+  const i = chIdx(ch);
+  if (i === 0 || chDone(ch) || F.has(ch.n) || chStarted(ch)) return true;
+  const prev = CH[i - 1], b = bossAfter[prev.n];
+  return chDone(prev) && (!b || won.has(b.n));
+}
+function whyLocked(ch) {
+  const prev = CH[chIdx(ch) - 1], b = prev && bossAfter[prev.n];
+  if (prev && !chDone(prev)) return `Сначала глава «${prev.title}».`;
+  if (b && !won.has(b.n)) return `Сначала босс ${b.n} «${b.name}» — его засчитывает Claude.`;
+  return "";
+}
+function bossState(b) {
+  if (won.has(b.n)) return "won";
+  const prevOk = b.n === 1 || won.has(b.n - 1);
+  return prevOk && b.topics.every(n => byN[n] ? chDone(byN[n]) : offDone.has(n)) ? "open" : "locked";
+}
+const firstOpenStep = ch => { const i = ch.steps.findIndex(s => !isPassed(ch, s)); return i < 0 ? 0 : i };
+const doneCount = ch => offDone.has(ch.n) ? ch.steps.length : ch.steps.filter(s => D.has(s.id)).length;
+const curNode = () => NODES.find(x => x.ch ? !chDone(x.ch) : !won.has(x.b.n));
+// «▶ Продолжить»: первый непройденный шаг первой открытой непройденной главы; если впереди только босс — к нему
+function continueHash() {
+  const ch = CH.find(c => chOpen(c) && !chDone(c));
+  if (ch) return `t${ch.n}/s${firstOpenStep(ch) + 1}`;
+  const n = curNode();
+  return n ? (n.ch ? `t${n.ch.n}` : `boss${n.b.n}`) : "";
+}
+const KIND = { story: "📜 Задача", th: "📖 Теория", bonus: "🔧 Бонус", q: "🧠 Проверь себя", prep: "🧰 Практика", task: "🛠 Практика", en: "🇬🇧 English", end: "🏁 Финиш" };
+const GROUP = { story: "Сюжет", th: "📖 Теория", bonus: "📖 Теория", q: "🧠 Проверь себя", prep: "🛠 Практика", task: "🛠 Практика", en: "🇬🇧 English", end: "🏁 Финиш" };
+const ICON = { story: "📜", th: "📖", bonus: "🔧", q: "🧠", prep: "🧰", task: "🛠", en: "🇬🇧", end: "🏁" };
+
+// ---- ответы на вопросы: тренажёр (ключ "trainer", как раньше) + интервальное повторение ----
+const INTERVALS = [0, 1, 3, 7, 14, 30];
+function dayPlus(n) { const d = new Date(); d.setDate(d.getDate() + n); const p = x => String(x).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` }
+function applyGrade(cardId, res) {
+  const mem = lsGet("trainer", {}); mem[cardId] = res; lsSet("trainer", mem);
+  const rv = lsGet("review", {}), r = rv[cardId] || { b: 0 };
+  if (res === "self") r.b = Math.min(r.b + 1, INTERVALS.length - 1); else if (res === "miss") r.b = 0; else r.b = Math.max(1, r.b);
+  r.d = dayPlus(res === "hint" ? 1 : INTERVALS[r.b]); rv[cardId] = r; lsSet("review", rv);
+  if (res === "self") Game.knew(cardId); // +5 XP, не чаще раза в день на вопрос
+}
+const GRADES = { self: "✓ Знала", hint: "≈ Частично", miss: "✗ Не знала" };
+
+// ---- голос ----
+let voices = [];
+if ("speechSynthesis" in window) { voices = speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { voices = speechSynthesis.getVoices() } }
+function speak(text, lang = "ru") {
+  if (!("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.slice(0, 6000));
+  u.lang = lang === "en" ? "en-US" : "ru-RU";
+  const v = voices.find(v => v.lang.replace("_", "-").startsWith(u.lang)) || voices.find(v => v.lang.startsWith(lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+const voiceAuto = () => lsGet("quest-voice", true);
+function readable(el) {
+  const c = el.cloneNode(true);
+  c.querySelectorAll("pre, table, details:not([open]), .noread, button").forEach(x => x.remove());
+  return c.innerText.replace(/\s+/g, " ").trim();
+}
+
+// ---- Gemini (ключ тот же, что был в тренажёре и практике) ----
+const geminiKey = () => lsRaw("gemini-key");
+async function gemini(text) {
+  let saved = lsRaw("gemini-model"), last;
+  for (const model of [...new Set([saved, ...GEMINI_MODELS].filter(Boolean))]) {
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+        body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json" } }),
+      });
+    } catch (e) { throw { code: "net", detail: "Нет связи с Gemini: " + e.message } }
+    if (res.ok) {
+      const data = await res.json();
+      const out = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+      try { localStorage.setItem("gemini-model", model) } catch (e) {}
+      try { return JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1)) }
+      catch (e) { last = { status: 0, detail: `${model}: ответ не JSON` }; continue }
+    }
+    let msg = ""; try { msg = (await res.json()).error?.message || "" } catch (e) {}
+    last = { status: res.status, detail: `${model}: ${res.status} ${msg}`.trim() };
+    if (res.status === 401 || /api key/i.test(msg)) throw { code: "bad_key", detail: last.detail };
+    if (/location is not supported/i.test(msg)) throw { code: "region", detail: last.detail };
+  }
+  throw { code: last?.status === 429 ? "rate_limited" : "upstream", detail: last?.detail };
+}
+const geminiErr = e => ({
+  bad_key: "Gemini не принял ключ. Проверь его: рюкзак → «Настройки».",
+  region: "Google не даёт Gemini API из этой страны. Попробуй с VPN.",
+  rate_limited: "Лимит бесплатного ключа. Подожди минуту и попробуй снова.",
+})[e.code] || ("Не получилось проверить: " + (e.detail || e.message || e.code));
+const NOKEY = `Нужен ключ Gemini — <a href="#bag/settings">рюкзак → Настройки</a>. Без ключа: открой ответ и отметь сама.`;
+
+// ---- markdown: ссылки на другие темы открываем в квесте, ссылки на файлы на компьютере — просто текст ----
+function render(el, text) {
+  el.innerHTML = md(text);
+  for (const a of el.querySelectorAll("a[href]")) {
+    const href = a.getAttribute("href");
+    if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; continue }
+    if (href.startsWith("#") || href.startsWith("mailto:")) continue;
+    const m = decodeURIComponent(href).match(/(?:^|\/)(\d\d) [^/]*\/?(Теория|Практика)?/);
+    if (m && byN[m[1]]) { a.href = "#t" + m[1]; a.classList.add("xlink"); continue }
+    const s = document.createElement("span"); s.textContent = a.textContent; s.title = href; a.replaceWith(s);
+  }
+  el.querySelectorAll("img").forEach(i => i.remove());
+  return el;
+}
+
+// =============================== вид: карта ===============================
+function viewMap() {
+  sets(); bar(null);
+  document.title = "AQA: карта квеста";
+  const doneN = CH.filter(chDone).length, cur = curNode(), cont = continueHash();
+  const s = Game.stats(), sideDone = s.doneToday;
+  $("view").innerHTML = `
+    <div class="maphead"><h1>Новенькая в MedBook</h1>
+      <p class="mute">${CH.length} глав · 8 боссов · пройдено ${doneN} ${plural(doneN, "глава", "главы", "глав")}, побеждено ${won.size}</p></div>
+    ${sideDone ? "" : `<a class="side" href="#bag/mission"><span class="ico">🎯</span><span><b>Побочный квест дня</b><small>3 вопроса + English, 5 минут · +10 XP, огонёк ${s.streak ? "не погаснет" : "загорится"}</small></span></a>`}
+    <div class="map" id="map"></div>
+    <a class="btn main big fab" id="cont" href="#${cont}">${cont ? "▶ Продолжить" : "🏆 Квест пройден! Повторить"}</a>`;
+  if (cont && cur) {
+    const ch = CH.find(c => chOpen(c) && !chDone(c));
+    $("cont").textContent = ch ? `▶ Продолжить: ${ch.n} · шаг ${firstOpenStep(ch) + 1}` : `⚔️ Дальше — босс ${cur.b ? cur.b.n : ""}`;
+  }
+  drawMap();
+  const el = document.querySelector(".node.cur");
+  if (el && !viewMap.scrolled) { el.scrollIntoView({ block: "center" }); }
+}
+function drawMap() {
+  const box = $("map"); if (!box) return;
+  const W = box.clientWidth, A = Math.min(W * .26, 120), mid = W / 2;
+  let y = 46, html = "", pts = [];
+  const cur = curNode();
+  NODES.forEach((node, i) => {
+    if (node.b) {
+      y += 40;
+      const st = bossState(node.b), isCur = node === cur;
+      pts.push([mid, y]);
+      html += `<a class="node boss ${st}${isCur ? " cur" : ""}" href="#boss${node.b.n}" style="top:${y - 39}px;height:150px">
+        <span class="dot" style="left:${mid - 39}px;top:0">${st === "won" ? node.b.icon : st === "open" ? "⚔️" : "🔒"}<span class="bd">${st === "won" ? "✅" : ""}</span></span>
+        <span class="lbl" style="top:88px"><b>Босс ${node.b.n} · ${esc(node.b.name)}</b><small>${st === "won" ? "Побеждён ✓" : st === "open" ? "Открыт — пройди с Claude" : "После глав " + esc(node.b.after)}</small></span></a>`;
+      y += 150;
+      return;
+    }
+    const ch = node.ch, k = pts.length;
+    const x = mid + A * Math.sin(k * 0.95);
+    const done = chDone(ch), open = chOpen(ch), isCur = node === cur;
+    const cls = done ? "done" : isCur && open ? "cur" : open ? "open" : "locked";
+    const bd = done ? "✅" : isCur && open ? "▶" : open ? "" : "🔒";
+    const right = x <= mid + 1;
+    const lblStyle = right ? `left:${x + 29 + 14}px;right:0` : `left:0;right:${W - (x - 29 - 14)}px;text-align:right`;
+    const dc = doneCount(ch);
+    const sub = done ? (offDone.has(ch.n) ? "засчитана Claude ✓" : "пройдена ✓") : dc ? `шаги ${dc}/${ch.steps.length}` : open ? `${ch.steps.length} шагов` : "закрыта";
+    pts.push([x, y]);
+    html += `<a class="node ${cls}" href="#t${ch.n}" data-n="${ch.n}" style="top:${y - 40}px;height:80px">
+      <span class="dot" style="left:${x - 29}px;top:11px">${ch.n}<span class="bd">${bd}</span></span>
+      <span class="lbl" style="${lblStyle}"><b>${esc(ch.title)}</b><small>${sub}</small></span></a>`;
+    y += 92;
+  });
+  const H = y;
+  const path = arr => arr.map((p, i) => i ? `C ${arr[i - 1][0]} ${arr[i - 1][1] + (p[1] - arr[i - 1][1]) / 2}, ${p[0]} ${p[1] - (p[1] - arr[i - 1][1]) / 2}, ${p[0]} ${p[1]}` : `M ${p[0]} ${p[1]}`).join(" ");
+  const ci = cur ? NODES.indexOf(cur) : NODES.length - 1;
+  box.style.height = H + "px";
+  box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><path d="${path(pts)}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 16"/>
+    <path d="${path(pts.slice(0, ci + 1))}" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" opacity=".55"/></svg>` + html;
+  for (const a of box.querySelectorAll(".node.locked[data-n]")) a.onclick = e => {
+    e.preventDefault();
+    const ch = byN[a.dataset.n];
+    if (confirm(`Глава «${ch.title}» ещё закрыта. ${whyLocked(ch)}\n\nОткрыть всё равно? (можно подсмотреть, прогресс не сломается)`)) { Game.force(ch.n); go("t" + ch.n) }
+  };
+}
+
+// =============================== вид: глава ===============================
+function viewChapter(ch) {
+  sets(); bar(null);
+  document.title = `${ch.n}. ${ch.title}`;
+  const open = chOpen(ch), dc = doneCount(ch), fi = firstOpenStep(ch), done = chDone(ch);
+  const order = chIdx(ch) + 1;
+  let groups = "", last = "";
+  ch.steps.forEach((s, i) => {
+    const g = GROUP[s.k];
+    if (g !== last) { groups += (last ? "</ol></div>" : "") + `<div class="group"><h3>${g}</h3><ol class="slist">`; last = g }
+    const dn = isDone(ch, s), sk = !dn && K.has(s.id), op = stepOpen(ch, i), cur = !done && i === fi && open;
+    const cls = dn ? "done" : cur ? "cur" : op ? "" : "locked";
+    const ico = dn ? "✅" : sk ? "⏭" : cur ? "▶" : op ? "○" : "🔒";
+    groups += `<li><a class="srow ${cls}" href="#t${ch.n}/s${i + 1}" data-i="${i}"><span class="si">${ico}</span><span class="st">${esc(s.k === "q" ? s.title + ": " + s.q : s.title)}</span>${s.opt ? `<span class="sx">бонус</span>` : sk ? `<span class="sx">пропущено</span>` : ""}</a></li>`;
+  });
+  groups += "</ol></div>";
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#">← Карта</a><span>глава ${order} из ${CH.length}</span></div>
+    <header class="chhead"><div class="k">Глава ${order} · тема ${ch.n}</div><h1>${esc(ch.title)}</h1>
+      <div class="sprog"><i style="width:${dc / ch.steps.length * 100}%"></i></div>
+      <div class="mute" style="font-size:14px">${offDone.has(ch.n) ? "Тема засчитана Claude ✓ — все шаги пройдены" : `Пройдено шагов: ${dc} из ${ch.steps.length}`}</div></header>
+    ${open ? "" : `<div class="lockbox"><b>🔒 Глава ещё закрыта</b><span class="mute">${esc(whyLocked(ch))}</span><button class="btn" id="force">Открыть всё равно</button></div>`}
+    <a class="btn main big" href="#t${ch.n}/s${(done ? 0 : fi) + 1}" id="ch-go">${done ? "↺ Пройти главу ещё раз" : dc ? "▶ Продолжить главу" : "▶ Начать главу"}</a>
+    <div class="groups">${groups}</div>`;
+  if (!open) {
+    $("force").onclick = () => { if (confirm("Открыть главу раньше времени? Можно подсмотреть, прогресс не сломается.")) { Game.force(ch.n); viewChapter(ch) } };
+    $("ch-go").onclick = e => { e.preventDefault(); $("force").click() };
+  }
+  for (const a of document.querySelectorAll(".srow.locked")) a.onclick = e => {
+    e.preventDefault();
+    if (confirm("Этот шаг откроется после предыдущего. Открыть всё равно?")) go(a.getAttribute("href").slice(1));
+  };
+}
+
+// =============================== вид: шаг ===============================
+let stepCtx = null;
+function viewStep(ch, i) {
+  sets();
+  const s = ch.steps[i]; if (!s) return go("t" + ch.n);
+  stepCtx = { ch, i, s };
+  document.title = `${ch.n} · ${s.k === "q" ? s.title : s.title.replace(/^\S+\s/, "")}`;
+  const pct = (i + 1) / ch.steps.length * 100;
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#t${ch.n}">‹ ${ch.n} · ${esc(ch.title)}</a><span>${i + 1} / ${ch.steps.length}</span></div>
+    <div class="sprog"><i style="width:${pct}%"></i></div>
+    <article class="card ${s.k === "story" ? "story" : ""}" id="step">
+      <div class="kind"><span>${KIND[s.k]}${s.opt ? " · можно пропустить" : ""}</span>${s.k !== "end" ? `<button class="btn say" id="say" aria-label="Прочитать вслух">🔊</button>` : ""}</div>
+      <div id="body"></div>
+    </article>`;
+  const body = $("body");
+  const next = { label: "Дальше →", act: () => advance(true) };
+  ({ story: stepText, th: stepText, bonus: stepText, prep: stepText, q: stepQuestion, task: stepTask, en: stepEnglish, end: stepEnd }[s.k])(ch, s, i, body, next);
+  if ($("say")) $("say").onclick = () => {
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return }
+    if (s.k === "en") { const q = body.querySelector("[lang=en]"); speak(q ? q.textContent : "", "en"); return }
+    speak(readable($("step")));
+  };
+  bar(next, i > 0 ? `t${ch.n}/s${i}` : `t${ch.n}`);
+}
+function advance(mark) {
+  const { ch, i, s } = stepCtx;
+  if (mark && !D.has(s.id) && !offDone.has(ch.n)) Game.markDone(s.id);
+  if (i + 1 < ch.steps.length) go(`t${ch.n}/s${i + 2}`);
+  else go(nextAfter(ch));
+}
+function skip() { const { s } = stepCtx; if (!D.has(s.id)) Game.markSkip(s.id); advance(false) }
+function nextAfter(ch) {
+  const b = bossAfter[ch.n]; if (b) return "boss" + b.n;
+  const nx = CH[chIdx(ch) + 1]; return nx ? "t" + nx.n : "";
+}
+function bar(next, back) {
+  const sb = $("stepbar");
+  sb.hidden = !next;
+  if (!next) return;
+  $("sb-back").onclick = () => go(back);
+  setNext(next.label, next.act);
+}
+// «Пропустить…» — не главная кнопка: глаз цепляется за «Дальше», а не за пропуск
+function setNext(label, act) { $("sb-next").textContent = label; $("sb-next").onclick = act; $("sb-next").classList.toggle("main", !/^Пропустить/.test(label)) }
+
+function stepText(ch, s, i, body, next) {
+  body.innerHTML = (s.k === "story" ? "" : `<h2>${esc(s.title)}</h2>`) + `<div class="doc" id="doc"></div>`;
+  render($("doc"), s.md);
+  if (s.k === "story") next.label = "Принять задачу →";
+  if (s.k === "bonus") {
+    body.insertAdjacentHTML("afterbegin", `<div class="bonus-note">Шаг-бонус: «под капотом». Можно пропустить и вернуться потом.</div>`);
+    body.insertAdjacentHTML("beforeend", `<button class="btn" id="skip-bonus">Пропустить бонус →</button>`);
+    $("skip-bonus").onclick = skip;
+  }
+}
+
+// ---- 🧠 вопрос ----
+function stepQuestion(ch, s, i, body, next) {
+  const mem = lsGet("trainer", {}), prev = mem[s.card];
+  body.innerHTML = `<p class="qtext" id="q">${esc(s.q)}</p>
+    <textarea class="ans" id="ans" placeholder="Ответь своими словами (можно голосом: 🎤 на клавиатуре) — или просто вслух"></textarea>
+    <div class="row"><button class="btn main" id="check">Проверить с Gemini</button><button class="btn" id="show">Показать ответ</button></div>
+    <div class="st" id="st">${prev ? "Прошлый раз: " + GRADES[prev] : ""}</div>
+    <div id="res" hidden class="fb"></div>`;
+  let graded = false;
+  const label = () => graded || isDone(ch, s) ? "Дальше →" : "Пропустить →";
+  next.label = label(); next.act = () => graded || isDone(ch, s) ? advance(true) : skip();
+  const reveal = r => {
+    $("res").hidden = false;
+    let h = "";
+    if (r) {
+      h += `<div class="v ${esc(r.verdict)}">${{ full: "✅ Верно", partial: "🟡 Частично", off: "❌ Мимо", dontknow: "Не знаю — бывает" }[r.verdict] || esc(r.verdict)}</div>`;
+      if (r.good) h += `<h3>Что хорошо</h3><div>${esc(r.good)}</div>`;
+      if (r.missing) h += `<h3>Чего не хватило</h3><div>${esc(r.missing)}</div>`;
+    }
+    h += `<div class="answer"><h3>Ответ из курса</h3><div class="doc" id="a"></div></div>
+      <div class="mute" style="font-size:14px">${r ? "Оценка поставлена по проверке, можно поменять:" : "Сравни со своим ответом и честно отметь:"}</div>
+      <div class="row grade">${Object.entries(GRADES).map(([k, v]) => `<button class="btn" data-g="${k}">${v}</button>`).join("")}</div>`;
+    $("res").innerHTML = h; render($("a"), s.a);
+    for (const b of $("res").querySelectorAll("[data-g]")) b.onclick = () => grade(b.dataset.g);
+    $("show").hidden = true;
+    if (r) grade({ full: "self", partial: "hint" }[r.verdict] || "miss");
+  };
+  const grade = g => {
+    for (const b of $("res").querySelectorAll("[data-g]")) { b.classList.toggle("main", b.dataset.g === g) }
+    applyGrade(s.card, g); graded = true;
+    if (!D.has(s.id)) { Game.markDone(s.id); sets() }
+    $("st").textContent = "Отмечено: " + GRADES[g];
+    setNext(label(), () => advance(true));
+  };
+  $("show").onclick = () => reveal(null);
+  $("check").onclick = async () => {
+    const ans = $("ans").value.trim();
+    if (!ans) { $("st").textContent = "Сначала напиши ответ — или нажми «Показать ответ»."; return }
+    if (!geminiKey()) { $("st").innerHTML = NOKEY; return }
+    $("check").disabled = true; $("st").textContent = "Gemini проверяет…";
+    try {
+      const r = await gemini(`Ты — наставник по автоматизации тестирования (Playwright + TypeScript). Ученица — ручной QA, учится на Middle AQA. Она отвечает на вопрос для самопроверки.
+Тема: ${ch.folder}
+Вопрос: ${s.q}
+Эталонный ответ:
+${s.a}
+
+Её ответ:
+"""
+${ans}
+"""
+Сравни по смыслу, а не по словам: свои слова и примеры — это хорошо. Пиши по-русски, на «ты», коротко и просто.
+Верни ТОЛЬКО JSON: {"verdict": "full" | "partial" | "off", "good": "что хорошо, 1 предложение", "missing": "чего не хватило, 1–2 предложения (пусто, если всё сказано)"}`);
+      $("st").textContent = ""; reveal(r);
+    } catch (e) { $("st").textContent = geminiErr(e); $("st").className = "st err" }
+    finally { $("check").disabled = false }
+  };
+  if (voiceAuto()) speak(s.q);
+}
+
+// ---- 🛠 задание практики ----
+const PRACTICE = () => lsGet("practice", {});
+function stepTask(ch, s, i, body, next) {
+  const st = PRACTICE()[s.task] || {};
+  const prep = ch.steps.find(x => x.k === "prep");
+  body.innerHTML = `<h2>${esc(s.title)}</h2>
+    ${s.where ? `<div class="where" id="where"></div>` : ""}
+    <div class="doc" id="doc"></div>
+    ${prep ? `<details class="doc noread"><summary>🧰 Перед началом (вводная к практике)</summary><div id="prep"></div></details>` : ""}
+    <div id="reveal"></div>
+    <div class="row noread">${s.hints.length ? `<button class="btn" id="hint-btn">💡 Подсказка</button>` : ""}${s.solution ? `<button class="btn" id="sol-btn">🔑 Решение</button>` : ""}</div>
+    <div id="done-box"></div>
+    <details class="noread" id="mine" ${st.draft ? "open" : ""}><summary>✍️ Проверить свой ответ с Gemini</summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        <div class="keys" id="keys" aria-label="Символы"></div>
+        <textarea class="code" id="ans" placeholder="Твой код или ответ…" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
+        <button class="btn main" id="check">Проверить</button>
+        <div class="st" id="st"></div>
+        <div class="fb" id="fb" hidden></div>
+      </div></details>`;
+  if (s.where) render($("where"), "**Где:** " + s.where);
+  render($("doc"), s.md);
+  if (prep) render($("prep"), prep.md);
+  const S = () => { const all = PRACTICE(); return all[s.task] ||= {} };
+  const saveS = fn => { const all = PRACTICE(); fn(all[s.task] ||= {}); lsSet("practice", all) };
+  const showHint = () => { if (!$("hint-box")) $("reveal").insertAdjacentHTML("beforeend", `<div class="reveal" id="hint-box"><h3>Подсказка</h3><div class="doc"></div></div>`); render($("hint-box").querySelector(".doc"), s.hints.join("\n\n")) };
+  const showSol = () => { if (!$("sol-box")) $("reveal").insertAdjacentHTML("beforeend", `<div class="reveal" id="sol-box"><h3>Решение</h3><div class="doc"></div></div>`); render($("sol-box").querySelector(".doc"), s.solution) };
+  if (st.shownHint) showHint(); if (st.shownSol) showSol();
+  if ($("hint-btn")) $("hint-btn").onclick = () => { saveS(x => x.shownHint = true); showHint() };
+  if ($("sol-btn")) $("sol-btn").onclick = () => {
+    if (!S().last && !isDone(ch, s) && !confirm("Ещё не было попытки. Точно показать решение?")) return;
+    saveS(x => x.shownSol = true); showSol();
+  };
+  const isDoneNow = () => isDone(ch, s);
+  const drawDone = () => {
+    $("done-box").innerHTML = isDoneNow()
+      ? `<div class="donebox">✅ Задание сделано${offDone.has(ch.n) ? " — засчитано Claude" : ""}</div>`
+      : `<button class="btn main big" id="did">✅ Сделала на компьютере</button><div class="g-small" style="margin-top:6px">+30 XP сразу. Официально задание засчитает Claude, когда разберёте тему.</div>`;
+    if ($("did")) $("did").onclick = () => markTask();
+    setNext(isDoneNow() ? "Дальше →" : s.opt ? "Пропустить бонус →" : "Пропустить пока →", () => isDoneNow() ? advance(true) : skip());
+  };
+  const markTask = () => {
+    saveS(x => { if (x.status !== "ok") x.status = "done" });
+    Game.markDone(s.id); Game.taskDone(s.task, ch.n); sets(); drawDone();
+  };
+  next.label = isDoneNow() ? "Дальше →" : "Пропустить пока →";
+  next.act = () => isDoneNow() ? advance(true) : skip();
+  drawDone();
+  // ввод кода: черновик и кнопки символов
+  $("ans").value = st.draft || "";
+  $("ans").oninput = () => saveS(x => x.draft = $("ans").value);
+  $("keys").innerHTML = KEYS.map(k => `<button type="button">${k === "  " ? "⇥" : esc(k)}</button>`).join("");
+  [...$("keys").children].forEach((b, k) => {
+    b.onpointerdown = e => e.preventDefault(); // клавиатура телефона не прячется
+    b.onclick = () => { const ta = $("ans"); ta.setRangeText(KEYS[k], ta.selectionStart, ta.selectionEnd, "end"); ta.focus(); ta.oninput() };
+  });
+  drawFb(st.last);
+  $("check").onclick = async () => {
+    const answer = $("ans").value.trim();
+    if (!answer) { $("st").textContent = "Сначала напиши код или ответ."; return }
+    if (!geminiKey()) { $("st").innerHTML = NOKEY; return }
+    $("check").disabled = true; $("st").className = "st"; $("st").textContent = "Gemini проверяет… (10–30 сек)";
+    const cur = S();
+    try {
+      const r = await gemini(taskPrompt(ch, s, prep, answer, cur.lastAnswer ? { answer: cur.lastAnswer, result: cur.last } : null));
+      saveS(x => { x.last = r; x.lastAnswer = answer; if (x.status !== "done" || r.verdict === "ok") x.status = r.verdict });
+      drawFb(r); $("st").textContent = "";
+      if (r.verdict === "ok" && !isDoneNow()) markTask();
+      $("fb").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { $("st").className = "st err"; $("st").textContent = geminiErr(e) }
+    finally { $("check").disabled = false }
+  };
+}
+const VERD = { ok: "✅ Верно", almost: "🟡 Почти", wrong: "❌ Пока не так" };
+function drawFb(r) {
+  const fb = $("fb");
+  if (!r) { fb.hidden = true; fb.innerHTML = ""; return }
+  fb.hidden = false;
+  let h = `<div class="v ${esc(r.verdict)}">${VERD[r.verdict] || esc(r.verdict)}</div>`;
+  if (r.good) h += `<h3>Что хорошо</h3>${md(r.good)}`;
+  if (r.issues?.length) h += `<h3>Что не так</h3>` + r.issues.map(x =>
+    `<div class="item"><div><b>Не так:</b> ${md(x.what)}</div><div><b>Как надо:</b> ${md(x.how)}</div><div><b>Почему:</b> ${md(x.why)}</div></div>`).join("");
+  if (r.fixed) h += `<h3>Твой код с исправлениями</h3>${md("```ts\n" + String(r.fixed).replace(/^```\w*\n?|```$/g, "") + "\n```")}`;
+  if (r.next) h += `<h3>Дальше</h3>${md(r.next)}`;
+  if (r.verdict === "ok") h += `<p class="mute">Прогони потом на компьютере: «Готово, когда» из задания.</p>`;
+  fb.innerHTML = h;
+}
+function taskPrompt(ch, s, prep, answer, prev) {
+  const APP = Q.app, body = (s.where ? "**Где:** " + s.where + "\n\n" : "") + s.md;
+  const api = /\/api|API|Swagger|openapi/i.test(body) ? `\n\nОписание API MedBook (openapi.yaml):\n${APP.openapi}` : "";
+  return `Ты — наставник по автоматизации тестирования (Playwright ${APP.pw} + TypeScript). Ученица — ручной QA, учится на Middle AQA. Она решает практическое задание курса на телефоне: запустить код не может, поэтому проверяешь по тексту.
+
+Тема: ${ch.folder}
+Вводная к практике темы:
+${(prep ? prep.md : "").slice(0, 3000)}
+
+Задание «${s.title}»:
+${body}
+
+Подсказка из курса:
+${s.hints.join("\n") || "(нет)"}
+
+Эталонное решение из курса (ученице его не показывай целиком, если она сама не дошла):
+${s.solution || "(нет — оцени по своему знанию Playwright и задания)"}
+
+Про учебное приложение MedBook (README):
+${APP.readme}${api}
+${prev ? `\nПрошлая попытка и твой разбор (она исправляла после него):\n${prev.answer}\n---\n${JSON.stringify(prev.result)}\n` : ""}
+Её ответ сейчас:
+"""
+${answer}
+"""
+
+Как проверять:
+- Сравни со смыслом задания и эталоном. Другой, но рабочий и грамотный способ — это тоже верно.
+- Если задание не про код (запустить, посмотреть в DevTools, объяснить), оцени её описание/выводы.
+- Смотри на типичные ошибки: пропущенный await, ожидания через waitForTimeout вместо веб-первых проверок, хрупкие локаторы (CSS/XPath вместо getByRole/getByTestId), неверная роль или текст, strict mode, проверки не того, что просили, пропущенные шаги задания, синтаксис TypeScript.
+- Мелочи стиля (кавычки, отступы) не считать ошибкой.
+- Пиши по-русски, на «ты», просто и коротко. Код в ответе — в markdown \`\`\`ts.
+
+Верни ТОЛЬКО JSON:
+{"verdict": "ok" | "almost" | "wrong",
+ "good": "что хорошо, 1–2 предложения",
+ "issues": [{"what": "что не так (конкретно, с её строкой)", "how": "как должно быть (можно кусок кода)", "why": "почему так правильно"}],
+ "fixed": "её код с минимальными исправлениями (только если это код и были ошибки, иначе пустая строка)",
+ "next": "одна подсказка, что сделать или проверить дальше"}
+ok — задание выполнено (можно с мелкими замечаниями), almost — в целом верно, но есть 1–2 ошибки, wrong — не работает или решает не то.`;
+}
+
+// ---- 🇬🇧 English: словарь + карточки по одной ----
+function stepEnglish(ch, s, i, body) {
+  let k = 0, open = false;
+  const res = [];
+  body.innerHTML = `<h2>${esc(s.title)}</h2>
+    ${s.md ? `<details class="doc noread"><summary>📚 Словарь темы</summary><div id="vocab"></div></details>` : ""}
+    <div id="encard"></div>`;
+  if (s.md) render($("vocab"), s.md);
+  const draw = () => {
+    const box = $("encard");
+    if (!s.cards.length) { box.innerHTML = `<p class="mute">В этой теме нет английских вопросов.</p>`; return }
+    const dots = `<div class="pager">${s.cards.map((_, j) => `<i class="${res[j] || ""} ${j === k ? "now" : ""}"></i>`).join("")}</div>`;
+    if (k >= s.cards.length) {
+      const n = res.filter(r => r === "self").length;
+      box.innerHTML = dots + `<p style="text-align:center"><b>Карточки пройдены: знала ${n} из ${s.cards.length}.</b></p><button class="btn" id="en-again">↺ Ещё раз</button>`;
+      $("en-again").onclick = () => { k = 0; res.length = 0; open = false; draw() };
+      return;
+    }
+    const c = s.cards[k];
+    box.innerHTML = dots + `<div class="g-small">Карточка ${k + 1} из ${s.cards.length}</div>
+      <p class="qtext" lang="en">${esc(c.q)}</p>
+      ${open ? `<div class="answer"><div class="doc" id="en-a"></div></div>
+        <div class="row grade"><button class="btn" data-g="self">✓ Знала</button><button class="btn" data-g="miss">✗ Не знала</button></div>`
+        : `<p class="g-small" style="margin:0">Ответь вслух по-английски, потом открой ответ.</p>
+        <div class="row"><button class="btn main" id="en-open">Показать ответ</button><button class="btn" id="en-say">🔊 Послушать</button></div>`}`;
+    if (open) {
+      render($("en-a"), c.a);
+      for (const b of box.querySelectorAll("[data-g]")) b.onclick = () => { applyGrade(c.id, b.dataset.g); res[k] = b.dataset.g; k++; open = false; draw() };
+    } else {
+      $("en-open").onclick = () => { open = true; draw() };
+      $("en-say").onclick = () => speak(c.q, "en");
+    }
+  };
+  draw();
+}
+
+// ---- 🏁 итог главы ----
+function chapterXP(ch) {
+  const ev = Game.ev(), hs = new Set();
+  for (const s of ch.steps) { if (s.k === "q") hs.add(Game.hash(s.card)); if (s.k === "en") s.cards.forEach(c => hs.add(Game.hash(c.id))) }
+  let xp = 0;
+  for (const [id, v] of Object.entries(ev)) {
+    if ((id[0] === "k" || id[0] === "e") && hs.has(id.split(":")[2])) xp += v;
+    if (id.startsWith("p:" + ch.n + ":") && !offDone.has(ch.n)) xp += v;
+  }
+  return xp;
+}
+function stepEnd(ch, s, i, body, next) {
+  const natural = stepOpen(ch, i);
+  if (natural && !chDone(ch)) { Game.markDone(s.id); sets(); Game.confetti(); Game.toast("🏁 Глава пройдена!") }
+  const done = chDone(ch);
+  const debts = ch.steps.filter(x => !x.opt && x.k !== "end" && !isDone(ch, x) && K.has(x.id));
+  const b = bossAfter[ch.n], nx = CH[chIdx(ch) + 1];
+  const nextCard = b
+    ? `<a class="nextcard boss" href="#boss${b.n}"><span class="ico">${b.icon}</span><span><small class="mute">Дальше — босс ${b.n}</small><b>${esc(b.name)}</b><small>${esc(b.goal)}</small></span></a>`
+    : nx ? `<a class="nextcard" href="#t${nx.n}"><span class="ico">📗</span><span><small class="mute">Следующая глава</small><b>${nx.n} · ${esc(nx.title)}</b></span></a>` : `<p><b>Это последняя глава квеста!</b> 👑</p>`;
+  body.innerHTML = done ? `<div class="finish">
+      <div class="big">🏁</div><h2>Глава «${esc(ch.title)}» пройдена!</h2>
+      <div>С телефона за главу: <b>+${chapterXP(ch)} XP</b></div>
+      ${offDone.has(ch.n) ? `<div class="donebox">Тема засчитана Claude ✓</div>` : `<div class="answer" style="text-align:left">Чтобы глава засчиталась официально, открой Claude Code в папке курса и напиши: <b>«давай разберём тему ${ch.n}»</b> — +40 XP, Claude начислит теорию и задания.</div>`}
+      ${debts.length ? `<div style="text-align:left;width:100%"><b>Пропущено пока (${debts.length}):</b><ul class="debt">${debts.map(x => `<li><a href="#t${ch.n}/s${ch.steps.indexOf(x) + 1}">${esc(x.k === "q" ? x.title + ": " + x.q : x.title)}</a></li>`).join("")}</ul></div>` : ""}
+      ${nextCard}</div>`
+    : `<div class="finish"><div class="big">🚧</div><h2>Финиш главы ещё впереди</h2>
+      <p class="mute">Пройди шаги главы по порядку — финиш откроется сам.</p>
+      <a class="btn main" href="#t${ch.n}/s${firstOpenStep(ch) + 1}">▶ К первому непройденному шагу</a>
+      <button class="btn" id="force-end">Отметить главу пройденной всё равно</button></div>`;
+  if ($("force-end")) $("force-end").onclick = () => { if (confirm("Отметить главу пройденной, не пройдя все шаги?")) { Game.markDone(s.id); sets(); Game.confetti(); viewStep(ch, i) } };
+  next.label = b ? `⚔️ К боссу ${b.n} →` : nx ? "Следующая глава →" : "К карте";
+  next.act = () => { if (!chDone(ch)) Game.markDone(s.id); go(nextAfter(ch)) };
+}
+
+// =============================== вид: босс ===============================
+function viewBoss(b) {
+  sets();
+  document.title = `Босс ${b.n}: ${b.name}`;
+  const st = bossState(b), prevCh = byN[b.at], nx = CH[chIdx(prevCh) + 1];
+  const missing = b.topics.filter(n => byN[n] && !chDone(byN[n])).map(n => n);
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#">← Карта</a><span>босс ${b.n} из 8</span></div>
+    <section class="card bosshero">
+      <div class="bico">${st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒"}</div>
+      <h1>Босс ${b.n} · ${esc(b.name)}</h1>
+      <span class="chip ${st}">${st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт" : "Закрыт"}</span>
+      <div>${esc(b.goal)}</div>
+      ${st === "locked" ? `<div class="mute" style="font-size:14px">${missing.length ? "Сначала пройди главы: " + missing.join(", ") + "." : ""}${b.n > 1 && !won.has(b.n - 1) ? " И победи босса " + (b.n - 1) + "." : ""} Прочитать условие можно уже сейчас.</div>` : ""}
+      ${st !== "won" ? `<button class="btn main big" id="fight" style="background:var(--boss);border-color:var(--boss)">⚔️ Пройти с Claude</button>
+      <div class="claudebox" id="howto" hidden><div>Босс проходится на компьютере, без подсказок. Открой Claude Code в папке курса и напиши:</div>
+        <div><code>Босс ${b.n}</code> <button class="btn" id="copy">Скопировать</button></div>
+        <div class="g-small">Победу засчитывает Claude по «Критериям победы» — она появится здесь после пересборки телефона.</div></div>` : ""}
+    </section>
+    <article class="card"><div class="doc" id="doc"></div></article>`;
+  render($("doc"), Q.bosses[b.n] || "");
+  if ($("fight")) $("fight").onclick = () => { $("howto").hidden = false; $("howto").scrollIntoView({ behavior: "smooth", block: "center" }) };
+  if ($("copy")) $("copy").onclick = () => { navigator.clipboard?.writeText("Босс " + b.n).then(() => Game.toast("Скопировано"), () => {}) };
+  const toNext = () => {
+    if (!nx) return go("");
+    if (!chOpen(nx) && !confirm(`Следующая глава откроется после победы над боссом. Открыть «${nx.title}» всё равно?`)) return;
+    if (!chOpen(nx)) Game.force(nx.n);
+    go("t" + nx.n);
+  };
+  bar({ label: nx ? "Дальше: глава " + nx.n + " →" : "К карте", act: toNext }, `t${prevCh.n}/s${prevCh.steps.length}`);
+}
+
+// =============================== рюкзак (всё, что было на вкладке «Игра») ===============================
+function rankOf(xp) { let i = 0; G.ranks.forEach((r, k) => { if (xp >= r.xp) i = k }); return i }
+function earned(s) {
+  return G.badges.filter(b => {
+    if (manual.has(b.id)) return true;
+    const a = b.auto; if (!a) return false;
+    if (a.bugs) return bugs.size >= a.bugs;
+    if (a.bosses) return won.size >= a.bosses;
+    if (a.topics) return a.topics.every(t => offDone.has(t));
+    if (a.topicsCount) return offDone.size >= a.topicsCount;
+    if (a.missions) return s.missions >= a.missions;
+    if (a.streak) return s.best >= a.streak;
+    if (a.knew) return s.knew >= a.knew;
+    if (a.knewEn) return s.knewEn >= a.knewEn;
+    return false;
+  }).map(b => b.id);
+}
+// колода вопросов «пройденных глав»: пройдены на телефоне или засчитаны Claude; пока нет — глава 01
+function passedCards(en) {
+  const out = [];
+  for (const ch of CH) {
+    if (!chDone(ch)) continue;
+    for (const s of ch.steps) {
+      if (!en && s.k === "q") out.push({ id: s.card, q: s.q, a: s.a, t: ch.n + " · " + ch.title });
+      if (en && s.k === "en") s.cards.forEach(c => out.push({ id: c.id, q: c.q, a: c.a, t: ch.n + " · " + ch.title, en: true }));
+    }
+  }
+  return out;
+}
+function missionPool() {
+  let q = passedCards(false), e = passedCards(true), note = "Вопросы — из пройденных глав.";
+  if (!q.length && CH[0]) { q = CH[0].steps.filter(s => s.k === "q").map(s => ({ id: s.card, q: s.q, a: s.a, t: CH[0].n + " · " + CH[0].title })); e = (CH[0].steps.find(s => s.k === "en")?.cards || []).map(c => ({ ...c, t: CH[0].n, en: true })); note = "Пока ни одна глава не пройдена — вопросы из главы 01." }
+  return { q, e, note };
+}
+function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+let mission = null;
+function todayCards() {
+  if (mission && mission.cards && mission.date === Game.today()) return mission.cards;
+  const r = rng(parseInt(Game.hash(Game.today()), 36) | 0), p = missionPool();
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+  return [...shuffle(p.q).slice(0, 3), ...shuffle(p.e).slice(0, 1)];
+}
+function loadMission() {
+  mission = lsGet("game-mission", null);
+  if (!mission || mission.date !== Game.today()) mission = { date: Game.today(), res: [], open: false };
+  if (!mission.cards) { mission.cards = todayCards().map(c => ({ id: c.id, q: c.q, a: c.a, t: c.t, en: !!c.en })); lsSet("game-mission", mission) } // вопросы на весь день одни и те же
+}
+function drawMission(s) {
+  loadMission();
+  const cards = mission.cards, box = $("mission-body");
+  if (!cards.length) { box.innerHTML = `<p class="mute">Вопросы появятся, когда в главах будут «🧠 Проверь себя».</p>`; return }
+  const steps = `<div class="g-steps">${cards.map((_, i) => `<i class="${mission.res[i] || (i === mission.res.length ? "now" : "")}"></i>`).join("")}</div>`;
+  if (s.doneToday || mission.res.length >= cards.length) {
+    const n = mission.res.filter(r => r === "self").length;
+    box.innerHTML = steps + `<p style="margin:0"><b>Побочный квест выполнен ✓</b> ${mission.res.length ? `Знала ${n} из ${mission.res.length}.` : ""} Завтра — новый. Огонёк горит!</p>
+      <a class="btn" href="#review">Ещё повторить в «🔁 Повторении»</a>`;
+    return;
+  }
+  const c = cards[mission.res.length];
+  box.innerHTML = steps + `<div class="g-small">Вопрос ${mission.res.length + 1} из ${cards.length} · ${c.en ? "🇬🇧 English · " : ""}${esc(c.t)}</div>
+    <p class="g-q"${c.en ? ' lang="en"' : ""}>${esc(c.q)}</p>
+    ${mission.open ? `<div class="answer"><div class="doc" id="m-a"></div></div>
+      <div class="row"><button class="btn main" id="m-self">✓ Знала</button><button class="btn" id="m-miss">✗ Не знала</button></div>`
+      : `<p class="g-small" style="margin:0">Ответь про себя или вслух, потом открой ответ и честно отметь.</p>
+      <div class="row"><button class="btn main" id="m-open">Показать ответ</button></div>`}
+    <p class="g-small" style="margin:0">${esc(missionPool().note)}</p>`;
+  if (mission.open) {
+    render($("m-a"), c.a);
+    const answer = res => {
+      mission.res.push(res); mission.open = false; lsSet("game-mission", mission);
+      applyGrade(c.id, res);
+      if (mission.res.length >= cards.length) Game.missionDone();
+      viewBag();
+    };
+    $("m-self").onclick = () => answer("self"); $("m-miss").onclick = () => answer("miss");
+  } else $("m-open").onclick = () => { mission.open = true; lsSet("game-mission", mission); viewBag() };
+}
+function rewardInfo(r, xp) {
+  if (r.rank_xp) return { got: xp >= r.rank_xp, pct: Math.min(1, xp / r.rank_xp), left: `ещё ${fmt(Math.max(0, r.rank_xp - xp))} XP` };
+  const b = G.bosses.find(b => b.n === r.boss), st = b ? bossState(b) : "locked";
+  return { got: won.has(r.boss), pct: won.has(r.boss) ? 1 : st === "open" ? .5 : 0, left: st === "open" ? `Босс ${r.boss} открыт — можно идти!` : `победить Босса ${r.boss} (после глав ${b ? b.after : "?"})` };
+}
+const rewardText = r => r.text ? esc(r.text) : `<i class="mute">награду ещё не придумала — скажи Claude</i>`;
+
+function viewBag(anchor) {
+  sets(); bar(null);
+  document.title = "AQA: рюкзак";
+  const s = Game.stats(), xp = G.official.xp + s.xp, ri = rankOf(xp), rank = G.ranks[ri], nextR = G.ranks[ri + 1];
+  const pct = nextR ? (xp - rank.xp) / (nextR.xp - rank.xp) : 1;
+  const rw = G.rewards.map(r => ({ r, ...rewardInfo(r, xp) })), nx = rw.find(x => !x.got);
+  const got = earned(s);
+  const f = G.trophies ? G.trophies.filter(t => t.name).length : 0;
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#">← Карта</a><span>рюкзак</span></div>
+    <section class="g-card g-hero">
+      <div class="g-rank"><span class="ico">${rank.icon}</span><div><div class="mute">Звание</div><div class="name">${esc(rank.name)}</div></div></div>
+      <div class="g-row"><b>${fmt(xp)} XP</b><span class="mute">${nextR ? `ещё ${fmt(nextR.xp - xp)} до ${nextR.icon} ${esc(nextR.name)}` : "высшее звание!"}</span></div>
+      <div class="g-meter"><i style="width:${Math.max(2, pct * 100)}%"></i></div>
+      <div class="g-small">от Claude: ${fmt(G.official.xp)} · с телефона: ${fmt(s.xp)}${s.bonus ? ` (из них огонёк +${s.bonus})` : ""}${s.tasks ? ` · задания: ${s.tasks} × 30 (предварительно, пока Claude не засчитает тему)` : ""}</div>
+    </section>
+    <section class="g-card"><div class="g-row">
+      <div class="g-fire ${s.streak ? "" : "off"}"><span class="flame">🔥</span><div><div class="big">${s.streak} ${plural(s.streak, "день", "дня", "дней")}</div>
+        <div class="mute">${s.doneToday ? "подряд · побочный квест сегодня есть ✓" : s.streak ? "подряд · сделай побочный квест сегодня, чтобы не погас" : "огонёк не горит — начни с побочного квеста"}</div></div></div>
+      <div class="g-small">${s.best ? `рекорд: ${s.best}` : ""}</div></div></section>
+    <section class="g-card" id="mission"><h2>🎯 Побочный квест дня</h2><div id="mission-body"></div></section>
+    <section class="g-card" id="rewards"><h2>🎁 Настоящие награды</h2>
+      ${nx ? `<div class="g-small">Ближайшая: ${esc(nx.r.when)}</div><div><b>${rewardText(nx.r)}</b></div>
+        <div class="g-meter"><i style="width:${Math.max(2, nx.pct * 100)}%"></i></div><div class="g-small">${esc(nx.left)}</div>` : `<p style="margin:0"><b>Все награды получены!</b> 👑</p>`}
+      <details><summary>Все награды</summary><ul class="g-list" style="margin-top:10px">${rw.map(x => `<li class="g-item ${x.got ? "won" : ""}"><span class="ico">${x.got ? "🎁" : "🎀"}</span>
+        <div><div class="t">${esc(x.r.when)}</div><div class="s">${rewardText(x.r)}${x.got ? " · получено ✓" : " · " + esc(x.left)}</div></div></li>`).join("")}</ul></details></section>
+    <section class="g-card" id="bosses"><h2>⚔️ Боссы</h2><ul class="g-list">${G.bosses.map(b => {
+      const st = bossState(b);
+      const sub = st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : "После глав " + b.after + (b.n > 1 ? " и Босса " + (b.n - 1) : "");
+      return `<li><a class="g-item ${st}" href="#boss${b.n}"><span class="ico">${st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒"}</span><div><div class="t">${b.n}. ${esc(b.name)}</div><div class="s">${esc(b.goal)}</div><div class="s"><b>${esc(sub)}</b></div></div></a></li>`;
+    }).join("")}</ul></section>
+    <section class="g-card" id="badges"><h2>🏅 Значки <span class="mute">${got.length} из ${G.badges.length}</span></h2>
+      <div class="g-badges">${[...G.badges].sort((a, b) => got.includes(b.id) - got.includes(a.id)).map(b => `<div class="g-badge ${got.includes(b.id) ? "got" : ""}" title="${esc(b.how)}">
+        <span class="ico" aria-hidden="true">${b.icon}</span><span class="t">${esc(b.name)}</span><span class="s">${got.includes(b.id) ? "получен ✓" : esc(b.how)}</span></div>`).join("")}</div></section>
+    <section class="g-card" id="trophies"><h2>🐞 Трофеи <span class="mute">${G.trophies ? `${f} из ${G.trophies.length}` : ""}</span></h2>
+      <p class="g-small" style="margin:0">Спрятанные баги MedBook (режим с багами). Поймала своим автотестом — покажи тест Claude, он засчитает трофей.</p>
+      <ul class="g-list">${!G.trophies ? `<li class="g-small">Коллекция появится позже.</li>` : G.trophies.map(t => `<li class="g-item g-trophy ${t.name ? "found won" : ""}"><span class="ico">${t.name ? "🏆" : "❔"}</span>
+        <div><div class="t">${t.name ? esc(t.name) : "???"}</div><div class="riddle">${esc(t.riddle)}</div></div></li>`).join("")}</ul></section>
+    ${G.official.journal.length ? `<section class="g-card"><h2>📒 Последние очки от Claude</h2><ul class="g-list">${G.official.journal.map(j => `<li class="g-item"><span class="ico">⭐</span><div><div class="t">+${j.xp} XP · ${esc(j.what)}</div><div class="s">${esc(j.date)}</div></div></li>`).join("")}</ul></section>` : ""}
+    <section class="g-card g-sync" id="sync"><h2>☁️ Синхронизация</h2><div id="sync-body"></div></section>
+    <section class="g-card g-set" id="settings"><h2>⚙️ Настройки</h2>
+      <label><input type="checkbox" id="set-voice" ${voiceAuto() ? "checked" : ""}> Читать вопросы вслух сразу</label>
+      <div><b>Ключ Gemini</b> <span class="g-small">— для проверки ответов и заданий</span></div>
+      <div class="row"><input type="password" id="key" placeholder="AIza…" autocomplete="off" aria-label="Ключ Gemini"><button class="btn" id="key-save">Сохранить</button><button class="btn" id="key-del">Удалить</button></div>
+      <div class="g-small" id="key-state">${geminiKey() ? "Ключ сохранён на этом устройстве. Проверка работает, нужен интернет." : "Ключа нет: читать, открывать подсказки и ответы можно, проверки нет."}</div>
+      <a class="btn" href="trainer.html">🎤 Режим собеседования (интервьюер голосом)</a>
+    </section>
+    <p class="g-small">Данные от Claude на ${esc(G.built)}. Новые очки от Claude появятся после пересборки и заливки.</p>`;
+  drawMission(s); drawSync();
+  $("set-voice").onchange = () => lsSet("quest-voice", $("set-voice").checked);
+  $("key-save").onclick = () => { const v = $("key").value.trim(); if (!v) return; try { localStorage.setItem("gemini-key", v) } catch (e) {} viewBag("settings") };
+  $("key-del").onclick = () => { try { localStorage.removeItem("gemini-key") } catch (e) {} viewBag("settings") };
+  if (anchor && $(anchor)) $(anchor).scrollIntoView({ block: "start" });
+}
+function drawSync() {
+  const box = $("sync-body"), sy = Game.sync; if (!box) return;
+  if (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return; // не мешать вводу
+  const last = sy.last ? new Date(sy.last).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const msg = sy.state === "busy" ? `<span class="g-small">Синхронизирую…</span>` : sy.state === "err" ? `<span class="err">${esc(sy.text)}</span>` : sy.state === "ok" ? `<span class="ok">Синхронизировано ✓</span>` : "";
+  if (!Game.connected()) {
+    box.innerHTML = `<p class="g-small" style="margin:0">Чтобы прогресс (шаги, очки, огонёк) на телефоне и на компьютере совпадал, подключи свой приватный GitHub Gist. Нужен токен только с правом на gist — как его создать, написано в ИГРА.md («Синхронизация телефона и компьютера»). Токен хранится только на этом устройстве. Никому его не показывай.</p>
+      <div class="row"><input type="password" id="gist-token" placeholder="github_pat_… или ghp_…" autocomplete="off" aria-label="Токен GitHub"><button class="btn main" id="gist-connect">Подключить</button></div><div>${msg}</div>`;
+    $("gist-connect").onclick = () => Game.connect($("gist-token").value);
+    return;
+  }
+  box.innerHTML = `<div>${msg || `<span class="g-small">Подключено.</span>`}</div>${last ? `<div class="g-small">Последняя синхронизация: ${esc(last)}</div>` : ""}
+    <div class="row"><button class="btn" id="gist-now">Синхронизировать сейчас</button><button class="btn" id="gist-off">Отключить на этом устройстве</button></div>`;
+  $("gist-now").onclick = () => Game.syncNow();
+  $("gist-off").onclick = () => { if (confirm("Отключить синхронизацию на этом устройстве? Прогресс останется и здесь, и в gist.")) Game.disconnect() };
+}
+
+// =============================== справочник: поиск ===============================
+let INDEX = null;
+const strip = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/[*_`#>|]/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ");
+function viewRef() {
+  sets(); bar(null);
+  document.title = "AQA: справочник";
+  const q0 = lsRaw("ref-q");
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#">← Карта</a><span>справочник</span></div>
+    <h1 class="page">🔎 Справочник</h1>
+    <div class="row"><a class="btn main" href="#review">🔁 Повторение</a><a class="btn" href="#review/en">🇬🇧 English</a></div>
+    <input class="search" id="q" type="search" placeholder="Поиск по всем главам: локатор, storageState, flaky…" autocomplete="off" value="${esc(q0)}">
+    <ul class="hits" id="hits"></ul>`;
+  const run = () => {
+    const q = $("q").value.trim().toLowerCase();
+    try { localStorage.setItem("ref-q", $("q").value) } catch (e) {}
+    if (q.length < 2) {
+      $("hits").innerHTML = CH.map(ch => `<li><a class="hit" href="#t${ch.n}"><small>Глава ${chIdx(ch) + 1} · тема ${ch.n} ${chDone(ch) ? "· ✅" : ""}</small><b>${esc(ch.title)}</b></a></li>`).join("");
+      return;
+    }
+    INDEX ||= CH.flatMap(ch => ch.steps.map((s, i) => {
+      const text = strip([s.title, s.q, s.a, s.md, (s.hints || []).join(" "), s.solution, (s.cards || []).map(c => c.q + " " + c.a).join(" ")].filter(Boolean).join(" "));
+      return { ch, i, s, text, low: text.toLowerCase(), tl: (s.k === "q" ? s.q : s.title).toLowerCase() };
+    }));
+    const hits = INDEX.filter(x => x.low.includes(q)).sort((a, b) => b.tl.includes(q) - a.tl.includes(q)).slice(0, 60);
+    $("hits").innerHTML = hits.length ? hits.map(x => {
+      const p = x.low.indexOf(q), from = Math.max(0, p - 50);
+      const snip = (from ? "…" : "") + esc(x.text.slice(from, p)) + "<mark>" + esc(x.text.slice(p, p + q.length)) + "</mark>" + esc(x.text.slice(p + q.length, p + q.length + 80)) + "…";
+      return `<li><a class="hit" href="#t${x.ch.n}/s${x.i + 1}"><small>${x.ch.n} · ${esc(x.ch.title)} · ${KIND[x.s.k]}</small><b>${esc(x.s.k === "q" ? x.s.q : x.s.title)}</b><span>${snip}</span></a></li>`;
+    }).join("") : `<li class="mute">Ничего не нашла. Попробуй другое слово или по-английски.</li>`;
+  };
+  let t; $("q").oninput = () => { clearTimeout(t); t = setTimeout(run, 150) };
+  run();
+}
+
+// =============================== повторение ===============================
+function viewReview(en) {
+  sets(); bar(null);
+  document.title = en ? "AQA: English" : "AQA: повторение";
+  const pool = passedCards(!!en);
+  $("view").innerHTML = `
+    <div class="crumbs"><a href="#ref">← Справочник</a><span>повторение</span></div>
+    <h1 class="page">🔁 Повторение</h1>
+    <nav class="seg2"><a href="#review" ${en ? "" : 'aria-current="page"'}>🧠 Вопросы (${passedCards(false).length})</a><a href="#review/en" ${en ? 'aria-current="page"' : ""}>🇬🇧 English (${passedCards(true).length})</a></nav>
+    <section class="card" id="rv"></section>
+    <p class="g-small">Колода — вопросы пройденных глав. Сначала те, что пора повторить (не знала — сегодня, знала — через 1, 3, 7, 14, 30 дней), потом вперемешку: «не знала» чаще, «знала» реже.</p>
+    <a class="btn" href="trainer.html">🎤 Режим собеседования: интервьюер голосом, наводящие вопросы (Gemini)</a>`;
+  let cur = null, open = false, n = 0;
+  const pick = () => {
+    const rv = lsGet("review", {}), mem = lsGet("trainer", {}), today = Game.today();
+    const due = pool.filter(c => c !== cur && (!rv[c.id] || rv[c.id].d <= today));
+    const from = due.length ? due : pool.filter(c => c !== cur);
+    const w = c => ({ self: 1, hint: 4, miss: 6 }[mem[c.id]] || 5);
+    let r = Math.random() * from.reduce((s, c) => s + w(c), 0);
+    for (const c of from) { r -= w(c); if (r <= 0) return { c, due: due.length } }
+    return { c: from[0] || pool[0], due: due.length };
+  };
+  const draw = () => {
+    const box = $("rv");
+    if (!pool.length) { box.innerHTML = `<p style="margin:0">Здесь появятся вопросы пройденных глав. Пройди первую главу — и колода начнётся.</p><a class="btn main" href="#${continueHash()}">▶ Продолжить квест</a>`; return }
+    if (!cur) { const p = pick(); cur = p.c; draw.due = p.due }
+    box.innerHTML = `<div class="kind"><span>${esc(cur.t)}</span><button class="btn say" id="rv-say">🔊</button></div>
+      <p class="qtext"${cur.en ? ' lang="en"' : ""}>${esc(cur.q)}</p>
+      ${open ? `<div class="answer"><div class="doc" id="rv-a"></div></div>
+        <div class="row grade">${Object.entries(GRADES).map(([k, v]) => `<button class="btn" data-g="${k}">${v}</button>`).join("")}</div>`
+        : `<button class="btn main big" id="rv-open">Показать ответ</button>`}
+      <div class="g-small">${draw.due ? `Пора повторить: ${draw.due}` : "На сегодня всё по расписанию повторено — дальше вперемешку"} · сегодня ответила: ${n}</div>`;
+    $("rv-say").onclick = () => speak(cur.q, cur.en ? "en" : "ru");
+    if (open) {
+      render($("rv-a"), cur.a);
+      for (const b of box.querySelectorAll("[data-g]")) b.onclick = () => { applyGrade(cur.id, b.dataset.g); n++; open = false; const p = pick(); cur = p.c; draw.due = p.due; draw() };
+    } else $("rv-open").onclick = () => { open = true; draw() };
+  };
+  draw();
+}
+
+// =============================== шапка и праздник ===============================
+function hud() {
+  const s = Game.stats(), xp = G.official.xp + s.xp, ri = rankOf(xp), rank = G.ranks[ri], nx = G.ranks[ri + 1];
+  $("h-ico").textContent = rank.icon; $("h-rank").textContent = rank.name;
+  $("h-xp").textContent = fmt(xp) + " XP";
+  $("h-bar").style.width = Math.max(2, (nx ? (xp - rank.xp) / (nx.xp - rank.xp) : 1) * 100) + "%";
+  $("h-fire").textContent = "🔥" + s.streak; $("h-fire").classList.toggle("off", !s.streak);
+  $("hud").title = nx ? `ещё ${fmt(nx.xp - xp)} XP до ${nx.name}` : "высшее звание";
+  // праздник: новое звание или значок
+  const got = earned(s), seen = Game.seen(), fresh = got.filter(id => !seen.badges.includes(id));
+  if (ri > seen.rank || fresh.length) {
+    const parts = [];
+    if (ri > seen.rank) {
+      const rw = G.rewards.find(r => r.rank_xp === rank.xp);
+      parts.push(`<div class="big">Новое звание: ${rank.icon} ${esc(rank.name)}!</div>` + (rw ? `<div>Тебя ждёт награда: ${rw.text ? esc(rw.text) : "придумай её и скажи Claude"} 🎁</div>` : ""));
+    }
+    for (const id of fresh) { const b = G.badges.find(b => b.id === id); parts.push(`<div class="big">Новый значок: ${b.icon} ${esc(b.name)}</div>`) }
+    $("banner").innerHTML = `<div class="g-banner" role="status">${parts.join("")}<button class="btn" id="banner-ok">Ура!</button></div>`;
+    $("banner-ok").onclick = () => { $("banner").innerHTML = "" };
+    clearTimeout(hud.t); hud.t = setTimeout(() => { $("banner").innerHTML = "" }, 9000);
+    Game.markSeen(Math.max(ri, seen.rank), got);
+    Game.confetti();
+  }
+}
+
+// =============================== маршруты ===============================
+function go(h) { if (decodeURIComponent(location.hash.slice(1)) === h) route(); else location.hash = h }
+let lastView = "";
+function route() {
+  if (!Q) return;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  const h = decodeURIComponent(location.hash.slice(1));
+  const same = h.split("/")[0] === lastView.split("/")[0] && h.startsWith("t") === lastView.startsWith("t");
+  let m, scroll = true;
+  if (!h || h === "map") { viewMap(); scroll = false }
+  else if ((m = h.match(/^bag(?:\/(\w+))?$/))) { viewBag(m[1]); if (m[1]) scroll = false }
+  else if (h === "ref") viewRef();
+  else if ((m = h.match(/^review(\/en)?$/))) viewReview(!!m[1]);
+  else if ((m = h.match(/^boss(\d)$/)) && G.bosses[+m[1] - 1]) viewBoss(G.bosses[+m[1] - 1]);
+  else if ((m = h.match(/^t(\d\d)(?:\/s(\d+))?$/)) && byN[m[1]]) { m[2] == null ? viewChapter(byN[m[1]]) : viewStep(byN[m[1]], +m[2] - 1) }
+  else { location.replace("#"); return }
+  lastView = h;
+  if (scroll) window.scrollTo(0, 0);
+  hud();
+}
+addEventListener("hashchange", route);
+$("hud").onclick = () => go("bag");
+$("h-ref").onclick = () => go("ref");
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if ($("map")) { viewMap.scrolled = true; drawMap() } }, 150) });
+// синхронизация или другая вкладка что-то принесли — обновить шапку; карту и рюкзак перерисовать (шаг не трогаем: там может быть ввод)
+Game.on(() => {
+  sets(); hud();
+  const h = location.hash.slice(1);
+  if (!h || h === "map") { viewMap.scrolled = true; drawMap() }
+  else if (h.startsWith("bag")) drawSync();
+});
+
+// старый прогресс: отметки тренажёра («знала / не знала») и практики («сделано» / «верно») → пройденные шаги
+function migrate() {
+  const mem = lsGet("trainer", {}), pr = lsGet("practice", {}), ids = [];
+  for (const ch of CH) for (const s of ch.steps) {
+    if (s.k === "q" && mem[s.card]) ids.push(s.id);
+    if (s.k === "task" && ["ok", "done"].includes(pr[s.task]?.status)) ids.push(s.id);
+  }
+  sets();
+  const fresh = ids.filter(id => !D.has(id));
+  if (fresh.length) Game.markDone(fresh);
+}
+
+hud();
+fetch("quest.json?v=" + G.v).then(r => r.json()).then(d => {
+  Q = d; CH = d.chapters; byN = {}; CH.forEach(c => { byN[c.n] = c });
+  NODES = []; for (const ch of CH) { NODES.push({ ch }); if (bossAfter[ch.n]) NODES.push({ b: bossAfter[ch.n] }) }
+  migrate(); route();
+}).catch(e => { $("view").innerHTML = `<p>Не получилось загрузить курс: ${esc(e.message)}. Проверь интернет и обнови страницу.</p>` });
+</script>
