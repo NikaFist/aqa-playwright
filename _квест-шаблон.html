@@ -31,6 +31,19 @@ a { color: var(--accent) }
 .hud-fire { font: 700 16px/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap }
 .hud-fire.off { filter: grayscale(1); opacity: .5 }
 .hud-ico { flex: none; width: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: 22px; cursor: pointer; color: var(--ink) }
+/* ссылка на приложение MedBook — только на компьютере (на телефоне localhost не откроется) */
+.hud-app { display: none; position: relative }
+@media (hover: hover) and (pointer: fine) { .hud-app { display: block } }
+.appmenu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 290px; padding: 8px; border-radius: 14px; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 34px #0007 }
+.appmenu[hidden] { display: none }
+.appmenu a { display: block; padding: 9px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font: 600 15px/1.25 var(--body) }
+.appmenu a small { display: block; font-weight: 400; font-size: 12.5px; opacity: .7; margin-top: 2px }
+.appmenu a:hover, .appmenu a:focus-visible { background: #ffffff14 }
+.appmenu .k { padding: 4px 12px 6px; font-size: 12px; opacity: .65 }
+html.world .appmenu { background: linear-gradient(180deg, #2a2258, #1d1840); border-color: #4a3f8a }
+html.world .appmenu a { color: #f3ead2 }
+html.world .appmenu a:hover { background: #ffd56b1c; color: #ffd56b }
 
 /* ---- карта ---- */
 .maphead h1 { font: 700 22px/1.2 var(--display); margin: 0 }
@@ -760,6 +773,17 @@ html.world .g-card h2 { font-family: var(--display) }
     <span class="hud-mid"><span class="hud-row"><b id="h-rank"></b><span id="h-xp"></span></span><span class="meter"><i id="h-bar"></i></span></span>
     <span class="hud-fire" id="h-fire">🔥0</span>
   </button>
+  <div class="hud-ico hud-app" style="padding:0;border:0;background:none">
+    <button class="hud-ico" id="h-app" style="width:50px;height:100%" aria-haspopup="true" aria-expanded="false" aria-label="Открыть приложение MedBook" title="Лечебница «Мандрагора» (MedBook)">🌿</button>
+    <div class="appmenu" id="appmenu" hidden>
+      <div class="k">Приложение должно быть запущено на компьютере</div>
+      <a href="http://localhost:5173" target="_blank" rel="noopener">Лечебница «Мандрагора»<small>localhost:5173 · npm run dev</small></a>
+      <a href="http://localhost:3000" target="_blank" rel="noopener">Собранная версия<small>localhost:3000 · npm start, start:bugs, Docker</small></a>
+      <a href="http://localhost:4000" target="_blank" rel="noopener">Микросервисы<small>localhost:4000 · medbook-ms</small></a>
+      <a href="http://localhost:3000/mail" target="_blank" rel="noopener">Почта MedMail<small>localhost:3000/mail</small></a>
+      <a href="http://localhost:3000/api/docs" target="_blank" rel="noopener">Swagger (API)<small>localhost:3000/api/docs</small></a>
+    </div>
+  </div>
   <button class="hud-ico" id="h-ref" aria-label="Справочник: поиск и повторение">🔎</button>
 </div></header>
 <main class="wrap" id="view"><p class="mute">Загружаю курс…</p></main>
@@ -2139,6 +2163,9 @@ function route() {
 addEventListener("hashchange", route);
 $("hud").onclick = () => go("bag");
 $("h-ref").onclick = () => go("ref");
+$("h-app").onclick = e => { e.stopPropagation(); const m = $("appmenu"); m.hidden = !m.hidden; $("h-app").setAttribute("aria-expanded", String(!m.hidden)) };
+document.addEventListener("click", e => { const m = $("appmenu"); if (!m.hidden && !m.contains(e.target)) { m.hidden = true; $("h-app").setAttribute("aria-expanded", "false") } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("appmenu").hidden) { $("appmenu").hidden = true; $("h-app").focus() } });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if ($("map")) { viewMap.scrolled = true; drawMap() } }, 150) });
 // синхронизация или другая вкладка что-то принесли — обновить шапку; карту и рюкзак перерисовать (шаг не трогаем: там может быть ввод)
 Game.on(() => {
