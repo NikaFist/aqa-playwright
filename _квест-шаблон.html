@@ -59,7 +59,8 @@ a { color: var(--accent) }
 .node.boss.won .dot { background: var(--boss); }
 .node.boss .lbl { top: auto; transform: none; left: 0; right: 0; text-align: center }
 .node.boss .lbl b { color: var(--boss) }
-@media (prefers-reduced-motion: no-preference) { .node.cur .dot { animation: pulse 1.8s ease-in-out infinite } @keyframes pulse { 50% { transform: scale(1.06) } } }
+html.anim .node.cur .dot { animation: pulse 1.8s ease-in-out infinite }
+@keyframes pulse { 50% { transform: scale(1.06) } }
 .fab { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100% - 32px));
   box-shadow: 0 8px 24px rgba(0,0,0,.22); }
 
@@ -215,7 +216,8 @@ textarea.code { min-height: 180px; font: 14px/1.45 ui-monospace, Menlo, monospac
   display: flex; flex-direction: column; gap: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.3) }
 .g-banner .big { font: 700 19px/1.25 var(--display) }
 .g-banner button { align-self: flex-start; margin-top: 6px; background: var(--accent-ink); color: var(--accent); border: 0 }
-@media (prefers-reduced-motion: no-preference) { .g-banner { animation: g-pop .45s cubic-bezier(.2, 1.4, .4, 1) } @keyframes g-pop { from { transform: scale(.9); opacity: 0 } } }
+html.anim .g-banner { animation: g-pop .45s cubic-bezier(.2, 1.4, .4, 1) }
+@keyframes g-pop { from { transform: scale(.9); opacity: 0 } }
 
 /* ---- справочник и повторение ---- */
 .search { width: 100%; font: inherit; font-size: 17px; color: var(--ink); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface) }
@@ -281,10 +283,11 @@ html.world .node.done .dot { background: radial-gradient(circle at 50% 35%, #ffe
 html.world .node.cur .dot { box-shadow: 0 0 0 2px #0b0918, 0 0 0 6px #ffd56b40, 0 0 30px #ffd56baa, 0 6px 14px #000a }
 html.world .node.locked .dot { filter: saturate(.4) brightness(.8); opacity: 1 }
 html.world .node.cur .lbl b { color: var(--accent) }
-@media (prefers-reduced-motion: no-preference) { html.world .node.cur .dot { animation: none } }
+html.world.anim .node.cur .dot { animation: none }
 .herotok { position: absolute; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 34px; z-index: 3;
   border: 2px solid var(--accent); background: radial-gradient(#4a3a8a, #221a48); box-shadow: 0 0 16px #ffd56b88 }
-@media (prefers-reduced-motion: no-preference) { .herotok { animation: hbob 1.8s ease-in-out infinite } @keyframes hbob { 50% { translate: 0 -6px } } }
+html.anim .herotok { animation: hbob 1.8s ease-in-out infinite }
+@keyframes hbob { 50% { translate: 0 -6px } }
 html.world .node.boss .dot { width: 96px; height: 96px; border-radius: 50%; transform: none; overflow: visible; font-size: 52px; padding: 0;
   border: 5px solid transparent; background: radial-gradient(#173f39, #0a1a18) padding-box, conic-gradient(from 210deg, #d9fff0, #2c8f6e, #8ff5cf, #145c47, #6fe3b0, #d9fff0) border-box;
   box-shadow: 0 0 0 2px #0b0918, 0 0 30px #4ed1a188, 0 8px 18px #000a }
@@ -293,8 +296,8 @@ html.world .node.boss.locked .dot { opacity: 1; filter: none }
 html.world .node.boss.locked .dot .pic { filter: grayscale(.55) brightness(.75) }
 html.world .node.boss .dot .bd { transform: none; top: auto; bottom: -4px; right: -6px; font-size: 24px }
 html.world .node.boss .lbl b { font: 700 21px/1.1 var(--script); color: #8ff5cf; letter-spacing: .02em }
-@media (prefers-reduced-motion: no-preference) { html.world .node.boss.open .dot { animation: menace 2.2s ease-in-out infinite }
-  @keyframes menace { 50% { box-shadow: 0 0 0 4px #120f26, 0 0 44px #4ed1a1 } } }
+html.world.anim .node.boss.open .dot { animation: menace 2.2s ease-in-out infinite }
+@keyframes menace { 50% { box-shadow: 0 0 0 4px #120f26, 0 0 44px #4ed1a1 } }
 
 /* живая карта */
 .fx { position: absolute; inset: 0 -16px; pointer-events: none; overflow: hidden }
@@ -309,17 +312,17 @@ html.world .node.boss .lbl b { font: 700 21px/1.1 var(--script); color: #8ff5cf;
 .sparks i { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 6px 2px #ffd56b; opacity: 0 }
 .herotok.walk { transition: left 1.5s cubic-bezier(.45, 0, .25, 1), top 1.5s cubic-bezier(.45, 0, .25, 1); animation: none }
 html.world .node:active .dot { scale: .94 }
-@media (prefers-reduced-motion: no-preference) {
-  .fx .star { animation: twinkle var(--d) ease-in-out var(--w) infinite }
-  @keyframes twinkle { 0%, 100% { opacity: .15 } 50% { opacity: .9 } }
-  .fx .mote { animation: drift var(--d) ease-in-out var(--w) infinite }
-  @keyframes drift { 0% { opacity: 0; transform: translate(0, 0) } 20% { opacity: .9 } 100% { opacity: 0; transform: translate(var(--dx), -120px) } }
-  .fx .glow { animation: breathe var(--d) ease-in-out var(--w) infinite alternate } @keyframes breathe { from { opacity: .3; scale: .85 } to { opacity: .7; scale: 1.1 } }
-  .sparks i { animation: spark 2.3s ease-out var(--w) infinite }
-  @keyframes spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) } 25% { opacity: 1 } 100% { opacity: 0; transform: rotate(calc(var(--a) + 40deg)) translateY(-62px) scale(.4) } }
-  svg .flow { animation: flow 1.6s linear infinite } @keyframes flow { to { stroke-dashoffset: -23 } }
-}
-@media (prefers-reduced-motion: reduce) { .fx .mote, .sparks { display: none } }
+html.anim .fx .star { animation: twinkle var(--d) ease-in-out var(--w) infinite }
+@keyframes twinkle { 0%, 100% { opacity: .15 } 50% { opacity: .9 } }
+html.anim .fx .mote { animation: drift var(--d) ease-in-out var(--w) infinite }
+@keyframes drift { 0% { opacity: 0; transform: translate(0, 0) } 20% { opacity: .9 } 100% { opacity: 0; transform: translate(var(--dx), -120px) } }
+html.anim .fx .glow { animation: breathe var(--d) ease-in-out var(--w) infinite alternate }
+@keyframes breathe { from { opacity: .3; scale: .85 } to { opacity: .7; scale: 1.1 } }
+html.anim .sparks i { animation: spark 2.3s ease-out var(--w) infinite }
+@keyframes spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) } 25% { opacity: 1 } 100% { opacity: 0; transform: rotate(calc(var(--a) + 40deg)) translateY(-62px) scale(.4) } }
+html.anim svg .flow { animation: flow 1.6s linear infinite }
+@keyframes flow { to { stroke-dashoffset: -23 } }
+html.calm .fx .mote, html.calm .sparks { display: none }
 
 /* ---- раскладка: телефон — одна колонка, компьютер — три ---- */
 .mgrid { display: flex; flex-direction: column; gap: 14px }
@@ -370,20 +373,18 @@ html.world .node:active .dot { scale: .94 }
 /* битва */
 .hpwrap { position: relative; width: 100%; display: block }
 .hpbar i[style*="--to"] { width: var(--to) }
-@media (prefers-reduced-motion: no-preference) {
-  .hpbar i[style*="--to"] { animation: hpdrop 1.1s cubic-bezier(.3, 0, .2, 1) 1.2s both }
-  @keyframes hpdrop { from { width: var(--from) } to { width: var(--to) } }
-  .bosshero.enter .bportrait { animation: bossin .9s cubic-bezier(.2, 1.3, .4, 1) both }
-  @keyframes bossin { 0% { transform: scale(.4); filter: blur(10px) brightness(3); opacity: 0 } 60% { filter: blur(0) brightness(1.6); opacity: 1 } 100% { transform: scale(1); filter: none } }
-  .bosshero.enter { animation: shake .45s ease-in-out .75s }
-  @keyframes shake { 20% { translate: -7px 2px } 40% { translate: 6px -3px } 60% { translate: -4px 1px } 80% { translate: 3px 0 } }
-  .bosshero.enter .bportrait::after { content: ""; position: absolute; inset: -30px; border-radius: 50%; border: 3px solid #8ff5cf; animation: ring .9s ease-out .25s both; pointer-events: none }
-  @keyframes ring { from { transform: scale(.6); opacity: 1 } to { transform: scale(1.35); opacity: 0 } }
-  .dmg { animation: dmg 1.6s ease-out 1.4s both }
-  @keyframes dmg { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6) } 25% { opacity: 1; transform: translate(-50%, -14px) scale(1.25) } 100% { opacity: 0; transform: translate(-50%, -38px) } }
-  .hitcard.hit .hp-pic { animation: hitflash .5s ease-out .7s }
-  @keyframes hitflash { 30% { filter: brightness(2.5) saturate(0); translate: 5px 0 } 60% { translate: -4px 0 } }
-}
+html.anim .hpbar i[style*="--to"] { animation: hpdrop 1.1s cubic-bezier(.3, 0, .2, 1) 1.2s both }
+@keyframes hpdrop { from { width: var(--from) } to { width: var(--to) } }
+html.anim .bosshero.enter .bportrait { animation: bossin .9s cubic-bezier(.2, 1.3, .4, 1) both }
+@keyframes bossin { 0% { transform: scale(.4); filter: blur(10px) brightness(3); opacity: 0 } 60% { filter: blur(0) brightness(1.6); opacity: 1 } 100% { transform: scale(1); filter: none } }
+html.anim .bosshero.enter { animation: shake .45s ease-in-out .75s }
+@keyframes shake { 20% { translate: -7px 2px } 40% { translate: 6px -3px } 60% { translate: -4px 1px } 80% { translate: 3px 0 } }
+html.anim .bosshero.enter .bportrait::after { content: ""; position: absolute; inset: -30px; border-radius: 50%; border: 3px solid #8ff5cf; animation: ring .9s ease-out .25s both; pointer-events: none }
+@keyframes ring { from { transform: scale(.6); opacity: 1 } to { transform: scale(1.35); opacity: 0 } }
+html.anim .dmg { animation: dmg 1.6s ease-out 1.4s both }
+@keyframes dmg { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.6) } 25% { opacity: 1; transform: translate(-50%, -14px) scale(1.25) } 100% { opacity: 0; transform: translate(-50%, -38px) } }
+html.anim .hitcard.hit .hp-pic { animation: hitflash .5s ease-out .7s }
+@keyframes hitflash { 30% { filter: brightness(2.5) saturate(0); translate: 5px 0 } 60% { translate: -4px 0 } }
 .bportrait { position: relative; overflow: visible }
 .bportrait > .art, .bportrait > .emo { border-radius: 50%; overflow: hidden }
 .bportrait.won > .art { filter: grayscale(.9) brightness(.7) }
@@ -397,23 +398,28 @@ html.world .node:active .dot { scale: .94 }
 .nextcard .np { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; border: 2px solid var(--boss) }
 
 /* ---- шаг: читать как книгу заклинаний ---- */
-@media (prefers-reduced-motion: no-preference) {
-  .wrap.pg-next > * { animation: pgnext .42s cubic-bezier(.2, .8, .2, 1) both }
-  .wrap.pg-prev > * { animation: pgprev .42s cubic-bezier(.2, .8, .2, 1) both }
-  .wrap.pg-fade > * { animation: pgfade .45s ease-out both }
-  .wrap.pg-next > :nth-child(3), .wrap.pg-prev > :nth-child(3) { animation-delay: .04s }
-  @keyframes pgnext { from { opacity: 0; transform: translateX(48px) rotateY(-8deg); filter: blur(4px) } }
-  @keyframes pgprev { from { opacity: 0; transform: translateX(-48px) rotateY(8deg); filter: blur(4px) } }
-  @keyframes pgfade { from { opacity: 0; transform: translateY(14px) } }
-  html.world .doc > * { animation: rise .5s ease-out both }
-  html.world .doc > :nth-child(1) { animation-delay: .12s } html.world .doc > :nth-child(2) { animation-delay: .2s }
-  html.world .doc > :nth-child(3) { animation-delay: .28s } html.world .doc > :nth-child(4) { animation-delay: .36s }
-  html.world .doc > :nth-child(5) { animation-delay: .44s } html.world .doc > :nth-child(n+6) { animation-delay: .5s }
-  html.world .doc li { animation: rise .45s ease-out both } html.world .doc li:nth-child(2) { animation-delay: .08s } html.world .doc li:nth-child(3) { animation-delay: .16s }
-  html.world .doc li:nth-child(4) { animation-delay: .24s } html.world .doc li:nth-child(n+5) { animation-delay: .3s }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px) } }
-  .sbanner { animation: bannerin 1.2s ease-out both } @keyframes bannerin { from { background-size: 125%; filter: brightness(1.6) } }
-}
+html.anim .wrap.pg-next > * { animation: pgnext .42s cubic-bezier(.2, .8, .2, 1) both }
+html.anim .wrap.pg-prev > * { animation: pgprev .42s cubic-bezier(.2, .8, .2, 1) both }
+html.anim .wrap.pg-fade > * { animation: pgfade .45s ease-out both }
+html.anim .wrap.pg-next > :nth-child(3), html.anim .wrap.pg-prev > :nth-child(3) { animation-delay: .04s }
+@keyframes pgnext { from { opacity: 0; transform: translateX(48px) rotateY(-8deg); filter: blur(4px) } }
+@keyframes pgprev { from { opacity: 0; transform: translateX(-48px) rotateY(8deg); filter: blur(4px) } }
+@keyframes pgfade { from { opacity: 0; transform: translateY(14px) } }
+html.world.anim .doc > * { animation: rise .5s ease-out both }
+html.world.anim .doc > :nth-child(1) { animation-delay: .12s }
+html.world.anim .doc > :nth-child(2) { animation-delay: .2s }
+html.world.anim .doc > :nth-child(3) { animation-delay: .28s }
+html.world.anim .doc > :nth-child(4) { animation-delay: .36s }
+html.world.anim .doc > :nth-child(5) { animation-delay: .44s }
+html.world.anim .doc > :nth-child(n+6) { animation-delay: .5s }
+html.world.anim .doc li { animation: rise .45s ease-out both }
+html.world.anim .doc li:nth-child(2) { animation-delay: .08s }
+html.world.anim .doc li:nth-child(3) { animation-delay: .16s }
+html.world.anim .doc li:nth-child(4) { animation-delay: .24s }
+html.world.anim .doc li:nth-child(n+5) { animation-delay: .3s }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+html.anim .sbanner { animation: bannerin 1.2s ease-out both }
+@keyframes bannerin { from { background-size: 125%; filter: brightness(1.6) } }
 .wrap { perspective: 1200px }
 html.world #step { padding: 0 0 18px; overflow: hidden }
 html.world #step > .kind, html.world #step > #body { padding-inline: 20px }
@@ -471,15 +477,18 @@ html.world #step.story .ic { stroke: #7a5a2a; filter: none }
 .seal .ic { width: 30px; height: 30px; stroke: #ffc2cc; filter: none } .seal .ic path[fill] { fill: #ffc2cc }
 .env.opening .seal { transform: scale(1.3) rotate(-20deg); opacity: 0 }
 .env.opening .flap { transform: rotateX(180deg) }
-@media (prefers-reduced-motion: no-preference) {
-  .lscene .owl { animation: owlin 1.1s cubic-bezier(.2, .9, .3, 1.2) both }
-  @keyframes owlin { from { transform: translate(160px, -180px) rotate(25deg) scale(.5); opacity: 0 } }
-  .env { animation: envin .7s ease-out .6s both, envbob 3s ease-in-out 1.4s infinite } @keyframes envin { from { transform: translateY(40px) scale(.9); opacity: 0 } } @keyframes envbob { 50% { translate: 0 -5px } }
-  .seal { animation: sealpulse 1.6s ease-in-out 1.4s infinite } @keyframes sealpulse { 50% { box-shadow: 0 4px 10px #0008, 0 0 0 8px #e0506a33, inset 0 -3px 6px #0006 } }
-  .env.opening { animation: none }
-  .letter.unfold { animation: unfold .7s cubic-bezier(.2, .8, .2, 1) both } @keyframes unfold { from { transform: translateY(60px) scaleY(.6); opacity: 0; filter: brightness(1.4) } }
-  .letter.sent .l-owl { animation: owlaway 1.6s ease-in .6s both } @keyframes owlaway { to { transform: translate(220px, -260px) rotate(-20deg) scale(.4); opacity: 0 } }
-}
+html.anim .lscene .owl { animation: owlin 1.1s cubic-bezier(.2, .9, .3, 1.2) both }
+@keyframes owlin { from { transform: translate(160px, -180px) rotate(25deg) scale(.5); opacity: 0 } }
+html.anim .env { animation: envin .7s ease-out .6s both, envbob 3s ease-in-out 1.4s infinite }
+@keyframes envin { from { transform: translateY(40px) scale(.9); opacity: 0 } }
+@keyframes envbob { 50% { translate: 0 -5px } }
+html.anim .seal { animation: sealpulse 1.6s ease-in-out 1.4s infinite }
+@keyframes sealpulse { 50% { box-shadow: 0 4px 10px #0008, 0 0 0 8px #e0506a33, inset 0 -3px 6px #0006 } }
+html.anim .env.opening { animation: none }
+html.anim .letter.unfold { animation: unfold .7s cubic-bezier(.2, .8, .2, 1) both }
+@keyframes unfold { from { transform: translateY(60px) scaleY(.6); opacity: 0; filter: brightness(1.4) } }
+html.anim .letter.sent .l-owl { animation: owlaway 1.6s ease-in .6s both }
+@keyframes owlaway { to { transform: translate(220px, -260px) rotate(-20deg) scale(.4); opacity: 0 } }
 .letter { position: relative; padding: 22px 22px 20px; border-radius: 6px; color: #3b2a17; font: 400 17px/1.65 "Lora", Georgia, serif;
   background: linear-gradient(180deg, #f6eacd, #ead6a9); box-shadow: 0 16px 40px #000b, inset 0 0 60px #b8925a66; display: flex; flex-direction: column; gap: 12px; transform-origin: top }
 .letter::before { content: ""; position: absolute; inset: 8px; border: 1px solid #b8925a77; border-radius: 3px; pointer-events: none }
@@ -501,6 +510,7 @@ html.world .letter .doc ul > li::before { color: #a8742a; text-shadow: none } ht
 .lcandle { flex-direction: row; align-items: center; gap: 14px } .lcandle .flame .ic { width: 42px; height: 42px }
 
 /* ---- рюкзак в мире ---- */
+.selrow { justify-content: space-between } .selrow select { font: inherit; color: var(--ink); background: #0d0b1ecc; border: 1px solid #ffd56b44; border-radius: 10px; padding: 8px 10px }
 html.world .g-card.side { flex-direction: row; align-items: center; text-decoration: none }
 details.more summary { cursor: pointer; color: #ffd56b; font-weight: 600; padding: 6px 0 }
 details.more[open] summary { margin-bottom: 10px }
@@ -550,7 +560,8 @@ html.world .g-card h2.bh { font: 700 22px/1.1 var(--script); color: #ffe9a8; let
 .chestnext { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: linear-gradient(90deg, #ffd56b1f, transparent); border: 1px solid #ffd56b55 }
 .chestnext > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px } .chestnext b { font: 700 18px/1.2 var(--script); color: #ffe9a8 }
 .cbig .ic { width: 58px; height: 58px }
-@media (prefers-reduced-motion: no-preference) { .cbig .ic { animation: chestglow 2.4s ease-in-out infinite } @keyframes chestglow { 50% { filter: drop-shadow(0 0 12px #ffd56b) } } }
+html.anim .cbig .ic { animation: chestglow 2.4s ease-in-out infinite }
+@keyframes chestglow { 50% { filter: drop-shadow(0 0 12px #ffd56b) } }
 .chests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
 .chestr { display: flex; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #ffffff10 }
 .chestr b { display: block; font-size: 14.5px; font-weight: 600 } .chestr small { display: block; font-size: 13px; color: var(--mute) }
@@ -578,7 +589,8 @@ html.world .chhead h1, html.world .chhead .k, html.world .chhead .sprog { displa
 .ring .rb { fill: #0b0918cc; stroke: #ffffff22; stroke-width: 6 }
 .ring .rf { fill: none; stroke: url(#gline); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 40px 40px; transition: stroke-dashoffset 1s }
 .ring text { fill: #ffe9a8; font: 700 17px var(--script) }
-@media (prefers-reduced-motion: no-preference) { .ring .rf { animation: ringin 1.2s ease-out .3s both } @keyframes ringin { from { stroke-dashoffset: 213.6 } } }
+html.anim .ring .rf { animation: ringin 1.2s ease-out .3s both }
+@keyframes ringin { from { stroke-dashoffset: 213.6 } }
 @media (min-width: 1000px) { .chhero { margin: 0; border-radius: 18px; min-height: 280px } }
 html.world .groups { gap: 22px }
 html.world .group h3 { display: flex; align-items: center; gap: 10px; font: 700 15px var(--script); letter-spacing: .14em; color: #ffd56b; margin-bottom: 8px }
@@ -613,12 +625,18 @@ html.world .srow.locked { opacity: .5 }
 .ru-gift { display: flex; gap: 12px; align-items: center; text-align: left; margin: 8px 0 6px; padding: 12px 14px; border-radius: 14px; background: #ffd56b1a; border: 1px solid #ffd56b66; width: 100% }
 .ru-gift .ic { width: 40px; height: 40px; flex: none } .ru-gift small { display: block; color: var(--mute); font-size: 12px } .ru-gift b { color: #ffe9a8; font-weight: 600 }
 .rankup.out { opacity: 0; transition: opacity .4s }
-@media (prefers-reduced-motion: no-preference) {
-  .ru-rays { animation: rays 30s linear infinite, raysin 1s ease-out both } @keyframes rays { to { transform: rotate(360deg) } } @keyframes raysin { from { opacity: 0 } }
-  .rankup { animation: ruin .5s ease-out both } @keyframes ruin { from { opacity: 0 } }
-  .ru-pic { animation: rupic 1.1s cubic-bezier(.2, 1.3, .4, 1) .25s both } @keyframes rupic { from { transform: scale(.3) rotate(-20deg); filter: brightness(3) blur(8px); opacity: 0 } }
-  .ru-k, .ru-name, .ru-real, .ru-gift, #ru-ok { animation: rise .6s ease-out both } .ru-name { animation-delay: .8s } .ru-real { animation-delay: .9s } .ru-gift { animation-delay: 1.1s } #ru-ok { animation-delay: 1.3s }
-}
+html.anim .ru-rays { animation: rays 30s linear infinite, raysin 1s ease-out both }
+@keyframes rays { to { transform: rotate(360deg) } }
+@keyframes raysin { from { opacity: 0 } }
+html.anim .rankup { animation: ruin .5s ease-out both }
+@keyframes ruin { from { opacity: 0 } }
+html.anim .ru-pic { animation: rupic 1.1s cubic-bezier(.2, 1.3, .4, 1) .25s both }
+@keyframes rupic { from { transform: scale(.3) rotate(-20deg); filter: brightness(3) blur(8px); opacity: 0 } }
+html.anim .ru-k, html.anim .ru-name, html.anim .ru-real, html.anim .ru-gift, html.anim #ru-ok { animation: rise .6s ease-out both }
+html.anim .ru-name { animation-delay: .8s }
+html.anim .ru-real { animation-delay: .9s }
+html.anim .ru-gift { animation-delay: 1.1s }
+html.anim #ru-ok { animation-delay: 1.3s }
 /* праздник значка — в цветах мира */
 html.world .g-banner { background: linear-gradient(180deg, #2c2152f5, #1d1840f5); color: var(--ink); border: 1px solid #ffd56b88; box-shadow: 0 10px 30px #000a, 0 0 30px #ffd56b44 }
 html.world .g-banner .big { font: 700 20px/1.2 var(--script); color: #ffe9a8 }
@@ -642,8 +660,9 @@ html.world .fb .v { font: 700 24px/1.1 var(--script); letter-spacing: .02em }
 html.world .fb .item { border-left-color: #ffd56b88 }
 html.world .donebox { background: linear-gradient(90deg, #6fe3b022, transparent); border: 1px solid #6fe3b055; color: #8ff5cf }
 html.world .st { color: #b4aad8 }
-@media (prefers-reduced-motion: no-preference) { html.world .fb { animation: rise .6s ease-out both } html.world .fb .v { animation: verdict .7s cubic-bezier(.2, 1.4, .4, 1) .1s both }
-  @keyframes verdict { from { transform: scale(.6); opacity: 0; filter: brightness(2) } } }
+html.world.anim .fb { animation: rise .6s ease-out both }
+html.world.anim .fb .v { animation: verdict .7s cubic-bezier(.2, 1.4, .4, 1) .1s both }
+@keyframes verdict { from { transform: scale(.6); opacity: 0; filter: brightness(2) } }
 /* ---- справочник и повторение ---- */
 html.world h1.page { font: 700 30px/1.1 var(--script); color: #ffe9a8; display: flex; align-items: center; gap: 10px }
 html.world .seg2 { background: #1d1840cc; border-color: #ffd56b44; backdrop-filter: blur(10px) }
@@ -657,12 +676,11 @@ html.world .hit mark { background: #ffd56b44; color: #fff }
 /* живость */
 .herocard, .bosscard, .beast { transition: transform .25s ease-out }
 .tilted { transition: transform .08s linear }
-@media (prefers-reduced-motion: no-preference) {
-  .mentor .m-ava { animation: owlidle 5s ease-in-out infinite; transform-origin: 50% 90% }
-  @keyframes owlidle { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) translateY(-2px) } 28% { transform: rotate(4deg) } 36% { transform: rotate(0) } 70% { transform: translateY(-3px) } }
-  .mentor .m-say { animation: rise .6s ease-out .4s both }
-  .bportrait > .art { animation: breathe2 4.5s ease-in-out infinite } @keyframes breathe2 { 50% { transform: scale(1.04) } }
-}
+html.anim .mentor .m-ava { animation: owlidle 5s ease-in-out infinite; transform-origin: 50% 90% }
+@keyframes owlidle { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(-6deg) translateY(-2px) } 28% { transform: rotate(4deg) } 36% { transform: rotate(0) } 70% { transform: translateY(-3px) } }
+html.anim .mentor .m-say { animation: rise .6s ease-out .4s both }
+html.anim .bportrait > .art { animation: breathe2 4.5s ease-in-out infinite }
+@keyframes breathe2 { 50% { transform: scale(1.04) } }
 
 /* ---- живая сцена главы ---- */
 .scene { position: relative; aspect-ratio: var(--r); height: min(calc(100svh - 230px), calc((100vw) / var(--r))); width: auto; max-width: calc(100% + 32px); margin: 0 auto; border-radius: 14px; background-size: cover; background-position: center; overflow: hidden; user-select: none; -webkit-user-select: none }
@@ -670,7 +688,8 @@ html.world .hit mark { background: #ffd56b44; color: #fff }
 @media (min-width: 700px) { .scene { height: min(calc(100vh - 240px), 1000px); border-radius: 18px; box-shadow: 0 20px 50px #000a } }
 .sc-bar { max-width: 560px; margin-inline: auto; width: 100% }
 @media (min-width: 700px) { .sc-head h1 { font-size: 26px } }
-@media (prefers-reduced-motion: no-preference) { .scene { animation: kenburns 30s ease-in-out infinite alternate } @keyframes kenburns { to { background-size: 108%; background-position: 48% 46% } } }
+html.anim .scene { animation: kenburns 30s ease-in-out infinite alternate }
+@keyframes kenburns { to { background-size: 108%; background-position: 48% 46% } }
 .sc-head { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; gap: 10px; align-items: flex-start; padding: 16px 18px }
 .sc-head > div { flex: 1; min-width: 0 }
 .sc-head h1 { margin: 4px 0 0; font: 700 20px/1.12 var(--script); color: #fff3d0; text-shadow: 0 2px 4px #000, 0 0 18px #0b0918 }
@@ -690,7 +709,8 @@ html.world .hit mark { background: #ffd56b44; color: #fff }
 .hs.done .hs-dot { width: 38px; height: 38px; background: radial-gradient(circle, #ffeeb0, #d49a32) padding-box, conic-gradient(from 210deg, #fff6cf, #c08a2c, #ffe08a, #7a5418, #ffd56b, #fff6cf) border-box }
 .hs.done .hs-lbl { opacity: .75 }
 .hs.locked .hs-dot { filter: saturate(.3) brightness(.7) } .hs.locked .hs-lbl { opacity: .6 }
-@media (prefers-reduced-motion: no-preference) { .hs.cur .hs-dot { animation: hspulse 1.8s ease-in-out infinite } @keyframes hspulse { 50% { box-shadow: 0 0 0 2px #0b0918, 0 0 0 12px #ffd56b22, 0 0 40px #ffd56b } } }
+html.anim .hs.cur .hs-dot { animation: hspulse 1.8s ease-in-out infinite }
+@keyframes hspulse { 50% { box-shadow: 0 0 0 2px #0b0918, 0 0 0 12px #ffd56b22, 0 0 40px #ffd56b } }
 .walker { position: absolute; z-index: 5; width: 0; height: 0; pointer-events: none }
 .w-pic { position: absolute; left: -30px; top: -78px; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 36px;
   border: 3px solid #ffd56b; background: radial-gradient(#4a3a8a, #221a48); box-shadow: 0 0 18px #ffd56b99, 0 6px 10px #000a; transition: transform .2s }
@@ -698,15 +718,17 @@ html.world .hit mark { background: #ffd56b44; color: #fff }
 .walker::before { content: ""; position: absolute; left: -7px; top: -20px; border: 7px solid transparent; border-top: 9px solid #ffd56b; filter: drop-shadow(0 2px 2px #0008) }
 .w-shadow { position: absolute; left: -18px; top: -6px; width: 36px; height: 10px; border-radius: 50%; background: radial-gradient(#000a, transparent 70%) }
 .walker.flip .w-pic .art { transform: scale(1.5) scaleX(-1) }
-@media (prefers-reduced-motion: no-preference) {
-  .walker .w-pic { animation: wbob 2.6s ease-in-out infinite } @keyframes wbob { 50% { transform: translateY(-4px) } }
-  .walker.walking .w-pic { animation: wstep .34s ease-in-out infinite } @keyframes wstep { 0%, 100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-7px) rotate(4deg) } }
-}
+html.anim .walker .w-pic { animation: wbob 2.6s ease-in-out infinite }
+@keyframes wbob { 50% { transform: translateY(-4px) } }
+html.anim .walker.walking .w-pic { animation: wstep .34s ease-in-out infinite }
+@keyframes wstep { 0%, 100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-7px) rotate(4deg) } }
 .walker.full::before { display: none }
 .walker .sprite { position: absolute; left: 0; bottom: 2px; height: 112px; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 0 10px #ffd56b66) drop-shadow(0 4px 4px #000a) }
 .walker.full.flip .sprite { transform: translateX(-50%) scaleX(-1) }
 .walker.full .w-shadow { left: -22px; width: 44px }
-@media (prefers-reduced-motion: no-preference) { .walker.full .sprite { animation: none } .walker.full.walking .sprite { animation: sstep .38s ease-in-out infinite } @keyframes sstep { 50% { translate: 0 -3px } } }
+html.anim .walker.full .sprite { animation: none }
+html.anim .walker.full.walking .sprite { animation: sstep .38s ease-in-out infinite }
+@keyframes sstep { 50% { translate: 0 -3px } }
 .trail { position: absolute; z-index: 4; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 8px 2px #ffd56b; pointer-events: none; animation: trail .9s ease-out forwards }
 @keyframes trail { to { opacity: 0; transform: translateY(-14px) scale(.3) } }
 .sc-bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 6; margin-top: -4px }
@@ -900,6 +922,12 @@ const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 &
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 const lsRaw = k => { try { return localStorage.getItem(k) || "" } catch (e) { return "" } };
+// анимации: своя настройка игры (рюкзак → Настройки), не зависит от «Уменьшения движения» в iPhone, если выбрано «включены»
+const sysCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPref = () => lsGet("quest-motion", G.world ? "on" : "auto");
+function applyMotion() { const on = motionPref() === "on" || (motionPref() === "auto" && !sysCalm()); document.documentElement.classList.toggle("anim", on); document.documentElement.classList.toggle("calm", !on) }
+applyMotion();
+const calm = () => document.documentElement.classList.contains("calm");
 const fmt = n => n.toLocaleString("ru-RU");
 const md = s => marked.parse(s || "");
 
@@ -1107,7 +1135,7 @@ function magic(box, MW, H, cur, spots, regions) {
   const tok = document.createElement("span"); tok.className = "herotok"; tok.innerHTML = heroPic();
   const put = p => { tok.style.left = p.hx + "px"; tok.style.top = p.hy + "px" };
   put(from && was !== key ? from : c); box.appendChild(tok);
-  if (from && was !== key && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (from && was !== key && !calm()) {
     tok.classList.add("walk");
     Sfx.play("sparkle");
     requestAnimationFrame(() => requestAnimationFrame(() => { put(c); setTimeout(() => tok.classList.remove("walk"), 1700) }));
@@ -1224,7 +1252,7 @@ function viewScene(ch, sc) {
     for (let k = here; k !== to; k += dir) pts.push(posOf(k + dir));
     const path = [px(posOf(here)), ...pts.map(px)];
     const seg = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), total = seg.reduce((a, b) => a + b, 0);
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, dur = reduce ? 0 : Math.max(700, total / .16);
+    const reduce = calm(), dur = reduce ? 0 : Math.max(700, total / .16);
     wk.classList.add("walking"); Sfx.play("sparkle");
     const spr = wk.querySelector(".sprite"), frames = ["walk-1", "walk-2"].filter(k => G.art[k]);
     let fr = 0; const ft = spr && frames.length ? setInterval(() => { spr.src = G.art[frames[fr++ % frames.length]] }, 190) : null; // шаги: позы по очереди
@@ -1808,17 +1836,18 @@ function bagWorld(s, xp, rw, nx, got, f) {
 }
 
 // ---- «живость»: 3D-наклон карточек за мышкой (компьютер), параллакс замка при прокрутке ----
-if (W && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (W) {
   const TILT = ".herocard, .bosscard, .bportrait, .beast, .ru-pic";
   addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse") return;
+    if (calm()) return;
     const el = e.target.closest && e.target.closest(TILT);
     document.querySelectorAll(".tilted").forEach(x => { if (x !== el) { x.classList.remove("tilted"); x.style.transform = "" } });
     if (!el) return;
     const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
     el.classList.add("tilted"); el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateZ(0)`;
   }, { passive: true });
-  addEventListener("scroll", () => { const c = document.querySelector(".castle"); if (c) c.style.backgroundPositionY = `calc(30% + ${Math.min(scrollY, 400) * .35}px)` }, { passive: true });
+  addEventListener("scroll", () => { const c = document.querySelector(".castle"); if (c && !calm()) c.style.backgroundPositionY = `calc(30% + ${Math.min(scrollY, 400) * .35}px)` }, { passive: true });
 }
 // =============================== письмо с совой (мини-миссия дня в мире) ===============================
 function viewLetter() {
@@ -1907,6 +1936,8 @@ function viewBag(anchor) {
     <section class="g-card g-set" id="settings"><h2>${W ? ic("cog") : "⚙️"} Настройки</h2>
       <label><input type="checkbox" id="set-voice" ${voiceAuto() ? "checked" : ""}> Читать вопросы вслух сразу</label>
       <label><input type="checkbox" id="set-sfx" ${Sfx.on() ? "checked" : ""}> Звуки игры (XP, боссы, удары)</label>
+      <label class="selrow">Анимации <select id="set-motion"><option value="on">включены</option><option value="auto">как в настройках iPhone</option><option value="off">выключены</option></select></label>
+      ${sysCalm() ? `<div class="g-small">В iPhone включено «Уменьшение движения» (Универсальный доступ → Движение). При «включены» анимации в игре всё равно работают.</div>` : ""}
       ${W ? `<label><input type="checkbox" id="set-music" ${Sfx.mOn() ? "checked" : ""}> Музыка Академии (тихая шкатулка)</label>` : ""}
       <div><b>Ключ Gemini</b> <span class="g-small">— для проверки ответов и заданий</span></div>
       <div class="row"><input type="password" id="key" placeholder="AIza… или AQ.…" autocomplete="off" aria-label="Ключ Gemini"><button class="btn" id="key-save">Сохранить</button><button class="btn" id="key-del">Удалить</button></div>
@@ -1917,6 +1948,7 @@ function viewBag(anchor) {
   if (!W) drawMission(s); drawSync();
   $("set-voice").onchange = () => lsSet("quest-voice", $("set-voice").checked);
   $("set-sfx").onchange = () => { lsSet("quest-sfx", $("set-sfx").checked); Sfx.play("chime") };
+  $("set-motion").value = motionPref(); $("set-motion").onchange = () => { lsSet("quest-motion", $("set-motion").value); applyMotion() };
   if ($("set-music")) $("set-music").onchange = () => { lsSet("quest-music", $("set-music").checked); Sfx.music($("set-music").checked) };
   $("key-save").onclick = () => { const v = $("key").value.trim(); if (!v) return; try { localStorage.setItem("gemini-key", v) } catch (e) {} viewBag("settings") };
   $("key-del").onclick = () => { try { localStorage.removeItem("gemini-key") } catch (e) {} viewBag("settings") };

@@ -94,7 +94,8 @@
   }
   function confetti() {
     if (window.GameFx) window.GameFx("confetti");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mc = document.documentElement.classList; // в квесте — своя настройка анимаций (anim/calm), в остальных страницах — как в системе
+    if (mc.contains("calm") || (!mc.contains("anim") && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     const box = document.createElement("div"); box.className = "g-confetti"; box.setAttribute("aria-hidden", "true");
     const colors = ["#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#a855f7", "#ec4899", "#facc15"];
     for (let i = 0; i < 110; i++) {
