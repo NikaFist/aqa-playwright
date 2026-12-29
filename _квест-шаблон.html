@@ -66,6 +66,7 @@ html.world .appmenu a:hover { background: #ffd56b1c; color: #ffd56b }
 .lbl b { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden }
 .lbl small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 2px }
 .node.locked .lbl b { color: var(--mute) }
+.node.opt:not(.done) .dot { transform: scale(.86); opacity: .85 } /* глава «по желанию» */
 .node.cur .lbl b { color: var(--accent) }
 .node.boss .dot { width: 78px; height: 78px; font-size: 34px; border-color: var(--boss); background: var(--boss-bg); box-shadow: 0 4px 0 var(--boss) }
 .node.boss.locked .dot { filter: grayscale(.8); opacity: .7 }
@@ -977,6 +978,7 @@ const md = s => marked.parse(s || "");
 Game.setOfficial(G.official.topics);
 const offDone = new Set(G.official.topics), won = new Set(G.official.bosses), bugs = new Set(G.official.bugs), manual = new Set(G.official.achievements);
 const bossAfter = {}; G.bosses.forEach(b => { bossAfter[b.at] = b });
+const OPT = new Set(G.optional || []); // главы «по желанию»: не закрывают следующие главы и боссов
 let Q = null, CH = [], byN = {}, NODES = [];
 let D = new Set(), K = new Set(), F = new Set();
 function sets() { const s = Game.state(); D = new Set(s.steps); K = new Set(s.skip); F = new Set(s.forced) }
@@ -989,29 +991,34 @@ const stepOpen = (ch, i) => i === 0 || isPassed(ch, ch.steps[i - 1]) || isPassed
 const chDone = ch => offDone.has(ch.n) || D.has(endStep(ch).id);
 const chStarted = ch => ch.steps.some(s => D.has(s.id) || K.has(s.id));
 const chIdx = ch => CH.indexOf(ch);
-function chOpen(ch) {
-  const i = chIdx(ch);
-  if (i === 0 || chDone(ch) || F.has(ch.n) || chStarted(ch)) return true;
-  const prev = CH[i - 1], b = bossAfter[prev.n];
-  return chDone(prev) && (!b || won.has(b.n));
-}
+// что мешает открыть главу: идём назад, главы «по желанию» и бонусных боссов пропускаем
 function whyLocked(ch) {
-  const prev = CH[chIdx(ch) - 1], b = prev && bossAfter[prev.n];
-  if (prev && !chDone(prev)) return `Сначала глава «${prev.title}».`;
-  if (b && !won.has(b.n)) return `Сначала босс ${b.n} «${b.name}» — его засчитывает Claude.`;
+  for (let j = chIdx(ch) - 1; j >= 0; j--) {
+    const p = CH[j], b = bossAfter[p.n];
+    if (b && !b.opt && !won.has(b.n)) return `Сначала босс ${b.n} «${b.name}» — его засчитывает Claude.`;
+    if (chDone(p)) return "";
+    if (!OPT.has(p.n)) return `Сначала глава «${p.title}».`;
+  }
   return "";
 }
+function chOpen(ch) {
+  if (chIdx(ch) === 0 || chDone(ch) || F.has(ch.n) || chStarted(ch)) return true;
+  return !whyLocked(ch);
+}
+const prevBoss = b => G.bosses.filter(x => x.n < b.n && !x.opt).pop(); // предыдущий обязательный босс
+const bossNeeds = b => b.opt ? b.topics : b.topics.filter(n => !OPT.has(n)); // у бонусного босса нужны все его темы
 function bossState(b) {
   if (won.has(b.n)) return "won";
-  const prevOk = b.n === 1 || won.has(b.n - 1);
-  return prevOk && b.topics.every(n => byN[n] ? chDone(byN[n]) : offDone.has(n)) ? "open" : "locked";
+  const pb = prevBoss(b), prevOk = !pb || won.has(pb.n);
+  return prevOk && bossNeeds(b).every(n => byN[n] ? chDone(byN[n]) : offDone.has(n)) ? "open" : "locked";
 }
 const firstOpenStep = ch => { const i = ch.steps.findIndex(s => !isPassed(ch, s)); return i < 0 ? 0 : i };
 const doneCount = ch => offDone.has(ch.n) ? ch.steps.length : ch.steps.filter(s => D.has(s.id)).length;
-const curNode = () => NODES.find(x => x.ch ? !chDone(x.ch) : !won.has(x.b.n));
+const curNode = () => NODES.find(x => x.ch ? !chDone(x.ch) && !OPT.has(x.ch.n) : !won.has(x.b.n) && !x.b.opt) || NODES.find(x => x.ch ? !chDone(x.ch) : !won.has(x.b.n));
+const nextCh = () => CH.find(c => chOpen(c) && !chDone(c) && !OPT.has(c.n)) || CH.find(c => chOpen(c) && !chDone(c)); // «Продолжить» обходит главы «по желанию»
 // «▶ Продолжить»: первый непройденный шаг первой открытой непройденной главы; если впереди только босс — к нему
 function continueHash() {
-  const ch = CH.find(c => chOpen(c) && !chDone(c));
+  const ch = nextCh();
   if (ch) return `t${ch.n}/s${firstOpenStep(ch) + 1}`;
   const n = curNode();
   return n ? (n.ch ? `t${n.ch.n}` : `boss${n.b.n}`) : "";
@@ -1183,7 +1190,7 @@ function viewMap() {
     $("view").innerHTML = `${head}${daily}<div class="map" id="map"></div>${fab}`;
   }
   if (cont && cur) {
-    const ch = CH.find(c => chOpen(c) && !chDone(c));
+    const ch = nextCh();
     $("cont").textContent = ch ? `▶ Продолжить: ${ch.n} · шаг ${firstOpenStep(ch) + 1}` : `⚔️ Дальше — босс ${cur.b ? cur.b.n : ""}`;
   }
   drawMap();
@@ -1242,7 +1249,7 @@ function drawMap() {
                      : `${st === "won" ? node.b.icon : st === "open" ? "⚔️" : "🔒"}<span class="bd">${st === "won" ? "✅" : ""}</span>`;
       html += `<a class="node boss ${st}${isCur ? " cur" : ""}" href="#boss${node.b.n}" style="top:${y - R}px;height:${2 * R + 72}px">
         <span class="dot" style="left:${mid - R}px;top:0">${face}</span>
-        <span class="lbl" style="top:${2 * R + 10}px"><b>${W ? esc(sk.name) : `Босс ${node.b.n} · ${esc(node.b.name)}`}</b><small>${W ? `Босс ${node.b.n} · ${esc(sk.real)} · ` : ""}${st === "won" ? "Побеждён ✓" : st === "open" ? "Открыт — пройди с Claude" : "После глав " + esc(node.b.after)}</small></span></a>`;
+        <span class="lbl" style="top:${2 * R + 10}px"><b>${W ? esc(sk.name) : `Босс ${node.b.n} · ${esc(node.b.name)}`}</b><small>${W ? `Босс ${node.b.n} · ${esc(sk.real)} · ` : ""}${node.b.opt && st !== "won" ? "⭐ бонус · " : ""}${st === "won" ? "Побеждён ✓" : st === "open" ? "Открыт — пройди с Claude" : "После глав " + esc(node.b.after)}</small></span></a>`;
       y += 2 * R + 72; regions.push({ n: node.b.n, y0: ry, y1: y }); ry = y;
       return;
     }
@@ -1254,9 +1261,10 @@ function drawMap() {
     const right = x <= mid + 1;
     const lblStyle = right ? `left:${x + 29 + 14}px;right:0` : `left:0;right:${MW - (x - 29 - 14)}px;text-align:right`;
     const dc = doneCount(ch);
-    const sub = done ? (offDone.has(ch.n) ? "засчитана Claude ✓" : "пройдена ✓") : dc ? `шаги ${dc}/${ch.steps.length}` : open ? `${ch.steps.length} шагов` : "закрыта";
+    const opt = OPT.has(ch.n);
+    const sub = (opt && !done ? "⭐ по желанию · " : "") + (done ? (offDone.has(ch.n) ? "засчитана Claude ✓" : "пройдена ✓") : dc ? `шаги ${dc}/${ch.steps.length}` : open ? `${ch.steps.length} шагов` : "закрыта");
     pts.push([x, y]); spots["t" + ch.n] = { hx: right ? x - 29 - 56 : x + 29 + 8, hy: y - 44, cx: x, cy: y };
-    html += `<a class="node ${cls}" href="#t${ch.n}" data-n="${ch.n}" style="top:${y - 40}px;height:80px">
+    html += `<a class="node ${cls}${opt ? " opt" : ""}" href="#t${ch.n}" data-n="${ch.n}" style="top:${y - 40}px;height:80px">
       <span class="dot" style="left:${x - 29}px;top:11px">${W ? `<span class="dn">${done ? "✓" : ch.n}</span>` : ch.n}<span class="bd">${W && done ? "" : bd}</span></span>
       <span class="lbl" style="${lblStyle}"><b>${esc(ch.title)}</b><small>${sub}</small></span></a>`;
     y += 92;
@@ -1339,7 +1347,7 @@ function viewScene(ch, sc) {
     const seg = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), total = seg.reduce((a, b) => a + b, 0);
     const reduce = calm(), dur = reduce ? 0 : Math.max(700, total / .16);
     wk.classList.add("walking"); Sfx.play("sparkle");
-    const spr = wk.querySelector(".sprite"), frames = ["walk-1", "walk-2"].filter(k => G.art[k]);
+    const spr = wk.querySelector(".sprite"), frames = ["walk-1", G.art["walk-2"] ? "walk-2" : "walk-stand"].filter(k => G.art[k]); // нет walk-2 → шаг чередуется со стойкой
     let fr = 0; const ft = spr && frames.length ? setInterval(() => { spr.src = G.art[frames[fr++ % frames.length]] }, 190) : null; // шаги: позы по очереди
     const t0 = performance.now(); let lastSpark = 0;
     const frame = now => {
@@ -1763,7 +1771,7 @@ function viewBoss(b) {
   sets();
   document.title = `Босс ${b.n}: ${bs(b).name}`;
   const st = bossState(b), prevCh = byN[b.at], nx = CH[chIdx(prevCh) + 1];
-  const missing = b.topics.filter(n => byN[n] && !chDone(byN[n])).map(n => n);
+  const missing = bossNeeds(b).filter(n => byN[n] && !chDone(byN[n])).map(n => n), pb = prevBoss(b);
   const sk = bs(b), hp = bossHp(b), hpb = W ? hpBar(b, hp) : null;
   $("view").innerHTML = `
     <div class="crumbs"><a href="#">← Карта</a><span>босс ${b.n} из 8</span></div>
@@ -1776,7 +1784,7 @@ function viewBoss(b) {
       <h1>Босс ${b.n} · ${esc(b.name)}</h1>`}
       <span class="chip ${st}">${st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт" : "Закрыт"}</span>
       <div>${esc(b.goal)}</div>
-      ${st === "locked" ? `<div class="mute" style="font-size:14px">${missing.length ? "Сначала пройди главы: " + missing.join(", ") + "." : ""}${b.n > 1 && !won.has(b.n - 1) ? " И победи босса " + (b.n - 1) + "." : ""} Прочитать условие можно уже сейчас.</div>` : ""}
+      ${st === "locked" ? `<div class="mute" style="font-size:14px">${missing.length ? "Сначала пройди главы: " + missing.join(", ") + "." : ""}${pb && !won.has(pb.n) ? " И победи босса " + pb.n + "." : ""}${b.opt ? " Это бонусный босс: темы по желанию, следующий блок он не закрывает." : ""} Прочитать условие можно уже сейчас.</div>` : ""}
       ${st !== "won" ? `<button class="btn main big" id="fight" style="background:var(--boss);border-color:var(--boss)">⚔️ Пройти с Claude</button>
       <div class="claudebox" id="howto" hidden><div>Босс проходится на компьютере, без подсказок. Открой Claude Code в папке курса и напиши:</div>
         <div><code>Босс ${b.n}</code> <button class="btn" id="copy">Скопировать</button></div>
@@ -1885,7 +1893,7 @@ function bagWorld(s, xp, rw, nx, got, f) {
   const H = (id, i, t, extra = "") => `<h2 class="bh">${ic(i)}<span>${t}</span>${extra ? `<small>${extra}</small>` : ""}</h2>`;
   const bosses = G.bosses.map(b => {
     const st = bossState(b), k = bs(b), hp = bossHp(b);
-    const sub = st === "won" ? "Повержен · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : "После глав " + b.after;
+    const sub = st === "won" ? "Повержен · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : (b.opt ? "Бонус · " : "") + "После глав " + b.after;
     return `<a class="beast ${st}" href="#boss${b.n}"><span class="bpic">${pic(k.art, k.emoji)}${st === "won" ? `<span class="stamp">Повержен</span>` : st === "locked" ? `<span class="blk">${ic("lock")}</span>` : ""}</span>
       <span class="bnum">Босс ${b.n}</span><b>${esc(k.name)}</b><small>${esc(b.name)}</small>
       ${st !== "won" ? `<span class="hpbar boss"><i style="width:${hp}%"></i></span>` : ""}<small class="bst">${esc(sub)}</small></a>`;
@@ -2008,7 +2016,7 @@ function viewBag(anchor) {
         <div><div class="t">${esc(x.r.when)}</div><div class="s">${rewardText(x.r)}${x.got ? " · получено ✓" : " · " + esc(x.left)}</div></div></li>`).join("")}</ul></details></section>
     <section class="g-card" id="bosses"><h2>⚔️ Боссы</h2><ul class="g-list">${G.bosses.map(b => {
       const st = bossState(b);
-      const sub = st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : "После глав " + b.after + (b.n > 1 ? " и Босса " + (b.n - 1) : "");
+      const sub = st === "won" ? "Побеждён ✓ · +200 XP" : st === "open" ? "Открыт — напиши Claude «Босс " + b.n + "»" : (b.opt ? "Бонус · после глав " + b.after : "После глав " + b.after + (prevBoss(b) ? " и Босса " + prevBoss(b).n : ""));
       return `<li><a class="g-item ${st}" href="#boss${b.n}"><span class="ico">${st === "won" ? b.icon : st === "open" ? "⚔️" : "🔒"}</span><div><div class="t">${b.n}. ${esc(b.name)}</div><div class="s">${esc(b.goal)}</div><div class="s"><b>${esc(sub)}</b></div></div></a></li>`;
     }).join("")}</ul></section>
     <section class="g-card" id="badges"><h2>🏅 Значки <span class="mute">${got.length} из ${G.badges.length}</span></h2>

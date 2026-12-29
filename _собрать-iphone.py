@@ -25,6 +25,9 @@ LAYERS = [(3, "слой 1"), (6, "слой 2"), (10, "слой 3"), (19, "сло
 # порядок прохождения — план по неделям в README.md (не по номерам)
 ORDER = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "29", "15", "16", "17",
          "23", "18", "28", "19", "22", "24", "26", "25", "20", "27", "21"]
+# темы «по желанию»: плюс на собеседовании, но не обязательный минимум Middle AQA.
+# На карте помечены, следующие главы и боссов не закрывают; босс, у которого все темы такие (7), — бонусный.
+OPTIONAL = ["24", "25", "26", "28"]
 
 
 def plain(text):
@@ -144,6 +147,8 @@ for folder in sorted(os.listdir(TEMY)):
         steps.append({"id": sid(n, "en", "en"), "k": "en", "title": "🇬🇧 English: на собеседовании", "md": vocab, "cards": deck.get(True, [])})
     steps.append({"id": sid(n, "end", "end"), "k": "end", "title": "🏁 Глава пройдена"})
     chapters[n] = {"n": n, "folder": folder, "title": title, "steps": steps}
+    if n in OPTIONAL:
+        chapters[n]["opt"] = True
 
 MEDBOOK = os.path.join(ROOT, "medbook")
 APP = {"pw": "1.61",
@@ -176,6 +181,8 @@ BOSSES = [
 ]
 for b in BOSSES:
     b["at"] = b["topics"][-1]  # после какой главы стоит на карте
+    if all(t in OPTIONAL for t in b["topics"]):
+        b["opt"] = True  # бонусный босс: не закрывает следующий блок
 boss_md = {}
 for name in sorted(os.listdir(os.path.join(ROOT, "bossy"))):
     m = re.match(r"(\d+)\s", name)
@@ -193,7 +200,7 @@ if data:
     trophies = [{"riddle": t["riddle"], "name": t["name"] if t["id"] in bugs_found else ""} for t in data["trophies"]]
 BUILT = datetime.datetime.now()
 GAME = {
-    "ranks": RANKS, "bosses": BOSSES, "trophies": trophies,
+    "ranks": RANKS, "bosses": BOSSES, "trophies": trophies, "optional": OPTIONAL,
     "badges": read_json(os.path.join(ROOT, "_игра-значки.json"), {"badges": []})["badges"],
     "rewards": [{k: r.get(k) for k in ("when", "rank_xp", "boss", "text")} for r in igra.get("rewards", [])] or [
         {"when": "Звание «Младший автоматизатор»", "rank_xp": 500, "text": ""}, {"when": "Босс 3: первый смоук", "boss": 3, "text": ""},
